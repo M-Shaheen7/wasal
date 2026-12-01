@@ -1,11 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { Bell, BellOff, Clock3, Route, UserRound } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   Linking,
   ScrollView,
+  StyleSheet,
   View,
 } from "react-native";
 import { rpc } from "../../src/api/client";
@@ -19,6 +21,7 @@ import {
   useVehicles,
 } from "../../src/api/queries";
 import type { TripStatus } from "../../src/api/types";
+import { RouteStops } from "../../src/components/route-stops";
 import {
   Banner,
   Button,
@@ -41,7 +44,7 @@ import { useCopy, type Message } from "../../src/i18n";
 import { secondsUntil } from "../../src/lib/geo";
 import { useClock } from "../../src/lib/use-clock";
 import { useSearch } from "../../src/store/ui";
-import { colors } from "../../src/theme/tokens";
+import { colors, radius, space } from "../../src/theme/tokens";
 
 const title = {
   searching: "waiting",
@@ -198,6 +201,17 @@ export default function TripScreen() {
   const origin = search.origin?.coordinates;
   const stopName = (stop: typeof pickup) =>
     stop ? (language === "ar" ? stop.name_ar : stop.name_en) : "";
+  const canShowDriver = waitingForPickup || status === "onboard";
+  const eta = waitingForPickup && trip?.eta_min_s && trip.eta_max_s
+    ? t("eta", { min: number(trip.eta_min_s / 60), max: number(trip.eta_max_s / 60) })
+    : null;
+  const primary = status === "at_pickup"
+    ? { label: t("onBoard"), run: () => advance.mutate({ status: "onboard" }), busy: advance.isPending }
+    : status === "onboard"
+      ? { label: t("arrived"), run: () => advance.mutate({ status: "completed" }), busy: advance.isPending }
+      : status === "expired" && alternative
+        ? { label: t("nextVehicle"), run: () => retry.mutate(), busy: retry.isPending }
+        : null;
 
   return (
     <Screen title={t("activeTrip")} onBack={() => router.replace("/rider")}>
@@ -230,48 +244,49 @@ export default function TripScreen() {
         ) : null}
         {trip && status ? (
           <>
-            <Card>
-              <View style={styles.row}>
-                <Copy variant="h1" style={styles.grow}>
+            <View style={tripStyles.hero}>
+              <View style={tripStyles.statusRow}>
+                <Copy variant="h2" tone={colors.white} style={styles.grow}>
                   {t(title[status])}
                 </Copy>
                 {line ? <LineChip code={line.code} color={line.color} /> : null}
               </View>
               {status === "searching" ? (
-                <Copy>{t("remaining", { seconds: number(countdown) })}</Copy>
+                <View style={styles.row}>
+                  <Clock3 size={19} color={colors.sun400} />
+                  <Copy variant="h3" tone={colors.sun400}>
+                    {t("remaining", { seconds: number(countdown) })}
+                  </Copy>
+                </View>
               ) : null}
-              <Stepper status={status} />
-              {trip.driver_first_name &&
-              (waitingForPickup || status === "onboard") ? (
-                <Copy>{trip.driver_first_name}</Copy>
-              ) : null}
-              {trip.plate && (waitingForPickup || status === "onboard") ? (
-                <Copy>{t("plate", { plate: trip.plate })}</Copy>
-              ) : null}
-              {waitingForPickup && trip.eta_min_s && trip.eta_max_s ? (
-                <Copy variant="h1">
-                  {t("eta", {
-                    min: number(trip.eta_min_s / 60),
-                    max: number(trip.eta_max_s / 60),
-                  })}
-                </Copy>
-              ) : null}
+              {eta ? <View>
+                <Copy variant="caption" strong tone={colors.teal50}>{t("pickupEta")}</Copy>
+                <Copy variant="display" tone={colors.white} style={tripStyles.eta}>{eta}</Copy>
+              </View> : null}
               {waitingForPickup && !trip.reliable_eta ? (
-                <Copy variant="caption">{t("lessReliable")}</Copy>
+                <Copy variant="caption" tone={colors.sun400}>{t("lessReliable")}</Copy>
               ) : null}
-              {pickup ? (
-                <Copy>
-                  {t("pickup")} · {stopName(pickup)}
-                </Copy>
-              ) : null}
-              {dropoff ? (
-                <Copy>
-                  {t("dropoff")} · {stopName(dropoff)}
-                </Copy>
-              ) : null}
-            </Card>
+            </View>
+            {pickup || dropoff || (canShowDriver && (trip.driver_first_name || trip.plate)) ? (
+              <Card style={tripStyles.routeCard}>
+                <RouteStops origin={stopName(pickup)} destination={stopName(dropoff)} />
+                {canShowDriver && (trip.driver_first_name || trip.plate) ? (
+                  <View style={tripStyles.driver}>
+                    <View style={tripStyles.driverIcon}><UserRound size={20} color={colors.teal700} /></View>
+                    <View style={styles.grow}>
+                      {trip.driver_first_name ? <Copy strong>{trip.driver_first_name}</Copy> : null}
+                      {trip.plate ? <Copy variant="bodySm" tone={colors.ink500}>{t("plate", { plate: trip.plate })}</Copy> : null}
+                    </View>
+                  </View>
+                ) : null}
+              </Card>
+            ) : null}
+            <Stepper status={status} />
+            {trip.pickup_alert_ready && waitingForPickup ? (
+              <Banner alert message={t("alertBody", { line: line?.code ?? "" })} />
+            ) : null}
             {overlay ? (
-              <View style={{ height: 340 }}>
+              <View style={tripStyles.map}>
                 <MapView
                   network={network}
                   positions={positions.data}
@@ -282,16 +297,11 @@ export default function TripScreen() {
                 />
               </View>
             ) : null}
-            {trip.pickup_alert_ready && waitingForPickup ? (
-              <Banner
-                alert
-                message={t("alertBody", { line: line?.code ?? "" })}
-              />
-            ) : null}
             {monitorFailed ? (
               <>
                 <Banner message={t("notificationWhy")} />
                 <Button
+                  icon={BellOff}
                   kind="outline"
                   label={t("settings")}
                   onPress={() => {
@@ -303,6 +313,7 @@ export default function TripScreen() {
             {waitingForPickup && supportsPickupMonitor ? (
               monitoring ? (
                 <Button
+                  icon={Bell}
                   kind="outline"
                   label={t("stopMonitoring")}
                   onPress={() => {
@@ -319,36 +330,12 @@ export default function TripScreen() {
                 />
               )
             ) : null}
-            {status === "at_pickup" ? (
-              <Button
-                label={t("onBoard")}
-                disabled={!session.online}
-                busy={advance.isPending}
-                onPress={() => advance.mutate({ status: "onboard" })}
-              />
-            ) : null}
-            {status === "onboard" ? (
-              <Button
-                label={t("arrived")}
-                disabled={!session.online}
-                busy={advance.isPending}
-                onPress={() => advance.mutate({ status: "completed" })}
-              />
-            ) : null}
             {waitingForPickup ? (
               <Button
-                kind="outline"
+                kind="danger"
                 label={t("cancel")}
                 disabled={!session.online || advance.isPending}
                 onPress={cancel}
-              />
-            ) : null}
-            {status === "expired" && alternative ? (
-              <Button
-                label={t("nextVehicle")}
-                onPress={() => retry.mutate()}
-                busy={retry.isPending}
-                disabled={!session.online}
               />
             ) : null}
             {!waitingForPickup && status !== "onboard" ? (
@@ -367,6 +354,23 @@ export default function TripScreen() {
           </>
         ) : null}
       </ScrollView>
+      {primary ? (
+        <View style={tripStyles.footer}>
+          <Button icon={Route} label={primary.label} onPress={primary.run} busy={primary.busy} disabled={!session.online} />
+        </View>
+      ) : null}
     </Screen>
   );
 }
+
+const tripStyles = StyleSheet.create({
+  hero: { padding: space.lg, gap: space.md, borderRadius: radius.xl, backgroundColor: colors.navy900 },
+  statusRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  eta: { fontVariant: ["tabular-nums"] },
+  routeCard: { gap: space.md },
+  driver: { flexDirection: "row", alignItems: "center", gap: space.md, paddingTop: space.sm,
+    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line200 },
+  driverIcon: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: radius.pill, backgroundColor: colors.teal50 },
+  map: { height: 300, borderRadius: radius.lg, borderColor: colors.line200, borderWidth: 1, overflow: "hidden" },
+  footer: { paddingHorizontal: space.lg, paddingVertical: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line200, backgroundColor: colors.white },
+});

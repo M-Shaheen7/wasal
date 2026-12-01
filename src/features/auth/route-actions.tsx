@@ -15,6 +15,7 @@ export function RouteActions() {
       {demoMode ? (
         <IconButton
           dark
+          framed
           label={t("switchRole")}
           onPress={() => {
             const next = role === "rider" ? "driver" : "rider";
@@ -27,6 +28,7 @@ export function RouteActions() {
       ) : null}
       <IconButton
         dark
+        framed
         label={t("profile")}
         onPress={() => router.push("/profile")}
       >

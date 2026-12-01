@@ -1,5 +1,7 @@
+import { BottomSheetTextInput } from "@gorhom/bottom-sheet";
+import { MapPin } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import type { Stop } from "../../api/types";
 import { Copy, styles } from "../../components/ui";
 import { useCopy } from "../../i18n";
@@ -12,11 +14,13 @@ export function PlacePicker({
   endpoint,
   stops,
   onSelect,
+  onFocus,
 }: {
   label: string;
   endpoint: Endpoint | null;
   stops: Stop[];
   onSelect: (stop: Stop) => void;
+  onFocus: () => void;
 }) {
   const { t, rtl, language } = useCopy();
   const [text, setText] = useState("");
@@ -40,14 +44,16 @@ export function PlacePicker({
   ).slice(0, 5);
   return (
     <View style={picker.field}>
-      <Copy variant="caption">{label}</Copy>
-      <TextInput
+      <Copy variant="caption" strong tone={colors.ink500}>{label}</Copy>
+      <BottomSheetTextInput
         value={editing ? text : selected}
         placeholder={t("findStop")}
         accessibilityLabel={label}
+        placeholderTextColor={colors.ink500}
         onFocus={() => {
           setText("");
           setEditing(true);
+          onFocus();
         }}
         onBlur={() => setEditing(false)}
         onChangeText={(value) => {
@@ -55,7 +61,7 @@ export function PlacePicker({
           setEditing(true);
         }}
         style={[
-          styles.input,
+          picker.input,
           {
             fontFamily: rtl ? fonts.bodyAr : fonts.bodyLat,
             textAlign: rtl ? "right" : "left",
@@ -76,7 +82,8 @@ export function PlacePicker({
                 }}
                 style={picker.suggestion}
               >
-                <Copy>{name}</Copy>
+                <MapPin size={16} color={colors.teal700} />
+                <Copy style={styles.grow}>{name}</Copy>
               </Pressable>
             );
           })}
@@ -90,10 +97,13 @@ export function PlacePicker({
 }
 
 const picker = StyleSheet.create({
-  field: { gap: space.xs },
+  field: { gap: 0 },
+  input: { paddingHorizontal: 0, paddingVertical: space.xs, color: colors.ink800, fontSize: 16, minHeight: 40 },
   suggestion: {
     minHeight: 48,
-    justifyContent: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
     borderBottomWidth: 1,
     borderColor: colors.line200,
   },
