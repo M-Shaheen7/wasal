@@ -1,0 +1,12 @@
+project_id = "wasal"
+[db]
+major_version = 17
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+[auth]
+site_url = "wasal://"
+enable_signup = true
+enable_anonymous_sign_ins = true
+[functions.simulator]
+verify_jwt = false

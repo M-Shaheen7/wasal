@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.expo/
+.wasal-tools/
+dist/
+coverage/
+android/
+ios/
+supabase/.temp/
+supabase/.branches/
+data/gtfs/*.zip
+*.jks
+*.keystore
+google-services.json
