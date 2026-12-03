@@ -1,4 +1,9 @@
-import { useMemo, type PropsWithChildren, type Ref } from "react";
+import {
+  useMemo,
+  type ComponentRef,
+  type PropsWithChildren,
+  type Ref,
+} from "react";
 import {
   ActivityIndicator,
   Image,
@@ -19,10 +24,7 @@ import {
   Plus,
   type LucideIcon,
 } from "lucide-react-native";
-import BottomSheet, {
-  BottomSheetScrollView,
-  type BottomSheetMethods,
-} from "@gorhom/bottom-sheet";
+import BottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { useCopy } from "../i18n";
 import { colors, fonts, radius, space, type } from "../theme/tokens";
 
@@ -32,7 +34,11 @@ export function Copy({
   strong = false,
   style,
   ...props
-}: TextProps & { variant?: keyof typeof type; tone?: string; strong?: boolean }) {
+}: TextProps & {
+  variant?: keyof typeof type;
+  tone?: string;
+  strong?: boolean;
+}) {
   const { rtl } = useCopy();
   const heading = ["display", "h1", "h2", "h3"].includes(variant);
   const size = type[variant];
@@ -42,15 +48,22 @@ export function Copy({
       style={[
         {
           color: tone,
-          fontFamily: variant === "display"
-            ? rtl ? fonts.displayAr : fonts.displayLat
-            : heading
-            ? rtl
-              ? fonts.headingAr
-              : fonts.headingLat
-            : rtl
-              ? (strong ? fonts.bodyArBold : fonts.bodyAr)
-              : (strong ? fonts.bodyLatBold : fonts.bodyLat),
+          fontFamily:
+            variant === "display"
+              ? rtl
+                ? fonts.displayAr
+                : fonts.displayLat
+              : heading
+                ? rtl
+                  ? fonts.headingAr
+                  : fonts.headingLat
+                : rtl
+                  ? strong
+                    ? fonts.bodyArBold
+                    : fonts.bodyAr
+                  : strong
+                    ? fonts.bodyLatBold
+                    : fonts.bodyLat,
           fontSize: Math.max(12, size.size),
           lineHeight: size.line + (rtl ? 2 : 0),
           writingDirection: rtl ? "rtl" : "ltr",
@@ -85,7 +98,9 @@ export function Button({
     ? colors.ink500
     : kind === "outline" || kind === "quiet"
       ? colors.teal700
-      : kind === "danger" ? colors.navy900 : colors.white;
+      : kind === "danger"
+        ? colors.navy900
+        : colors.white;
   return (
     <Pressable
       accessibilityRole="button"
@@ -103,14 +118,20 @@ export function Button({
           backgroundColor: disabled
             ? colors.line200
             : kind === "outline"
-              ? (pressed ? colors.teal50 : colors.white)
+              ? pressed
+                ? colors.teal50
+                : colors.white
               : kind === "quiet"
-                ? (pressed ? colors.teal50 : "transparent")
-              : kind === "danger"
-                ? (pressed ? colors.coral50 : colors.danger50)
-                : pressed
-                  ? colors.teal700
-                  : colors.teal600,
+                ? pressed
+                  ? colors.teal50
+                  : "transparent"
+                : kind === "danger"
+                  ? pressed
+                    ? colors.coral50
+                    : colors.danger50
+                  : pressed
+                    ? colors.teal700
+                    : colors.teal600,
           borderWidth: kind === "outline" ? 1.5 : 0,
           borderColor: colors.teal600,
         },
@@ -122,7 +143,12 @@ export function Button({
       ) : (
         <>
           {Icon ? <Icon size={20} color={foreground} /> : null}
-          <Copy variant={kind === "quiet" ? "bodySm" : "h3"} strong tone={foreground} style={styles.buttonLabel}>
+          <Copy
+            variant={kind === "quiet" ? "bodySm" : "h3"}
+            strong
+            tone={foreground}
+            style={styles.buttonLabel}
+          >
             {label}
           </Copy>
         </>
@@ -250,18 +276,20 @@ export function Screen({
   const Chevron = rtl ? ChevronRight : ChevronLeft;
   return (
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
-      {title ? <View style={styles.header}>
-        {onBack ? (
-          <IconButton label={t("back")} onPress={onBack} dark>
-            <Chevron size={24} color={colors.white} />
-          </IconButton>
-        ) : null}
-        {brand ? <BrandMark /> : null}
-        <Copy variant="h2" tone={colors.white} style={styles.grow}>
-          {title}
-        </Copy>
-        {action}
-      </View> : null}
+      {title ? (
+        <View style={styles.header}>
+          {onBack ? (
+            <IconButton label={t("back")} onPress={onBack} dark>
+              <Chevron size={24} color={colors.white} />
+            </IconButton>
+          ) : null}
+          {brand ? <BrandMark /> : null}
+          <Copy variant="h2" tone={colors.white} style={styles.grow}>
+            {title}
+          </Copy>
+          {action}
+        </View>
+      ) : null}
       <SafeAreaView style={styles.surface} edges={["bottom"]}>
         {children}
       </SafeAreaView>
@@ -270,12 +298,22 @@ export function Screen({
 }
 
 export function BrandMark({ large = false }: { large?: boolean }) {
-  return <Image accessible={false} source={require("../../assets/brand/splash.png")}
-    style={large ? styles.largeMark : styles.mark} />;
+  return (
+    <Image
+      accessible={false}
+      source={require("../../assets/brand/splash.png")}
+      style={large ? styles.largeMark : styles.mark}
+    />
+  );
 }
 
-export function Panel({ children, sheetRef }: PropsWithChildren<{ sheetRef: Ref<BottomSheetMethods> }>) {
-  const snapPoints = useMemo(() => ["19%", "48%", "89%"], []);
+export type PanelRef = ComponentRef<typeof BottomSheet>;
+
+export function Panel({
+  children,
+  sheetRef,
+}: PropsWithChildren<{ sheetRef: Ref<PanelRef> }>) {
+  const snapPoints = useMemo(() => ["20%", "52%", "89%"], []);
   return (
     <BottomSheet
       ref={sheetRef}
@@ -323,21 +361,30 @@ export function Counter({
         label={t("subtract")}
         onPress={() => onChange(value - 1)}
         disabled={disabled || value <= min}
-        framed large={large}
+        framed
+        large={large}
       >
         <Minus color={colors.teal700} size={large ? 30 : 22} />
       </IconButton>
       <View style={styles.counterValue}>
-        <Copy variant={large ? "display" : "h3"} style={[styles.count, large && styles.largeCount]}>
+        <Copy
+          variant={large ? "display" : "h3"}
+          style={[styles.count, large && styles.largeCount]}
+        >
           {number(value)}
         </Copy>
-        {capacity ? <Copy variant="caption" tone={colors.ink500} style={styles.center}>{capacity}</Copy> : null}
+        {capacity ? (
+          <Copy variant="caption" tone={colors.ink500} style={styles.center}>
+            {capacity}
+          </Copy>
+        ) : null}
       </View>
       <IconButton
         label={t("add")}
         onPress={() => onChange(value + 1)}
         disabled={disabled || value >= max}
-        framed large={large}
+        framed
+        large={large}
       >
         <Plus color={colors.teal700} size={large ? 30 : 22} />
       </IconButton>
@@ -357,7 +404,12 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.navy900,
   },
   content: { padding: space.lg, gap: space.md },
-  sheetContent: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xl, gap: space.md },
+  sheetContent: {
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
+    paddingBottom: space.xl,
+    gap: space.md,
+  },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -372,7 +424,12 @@ export const styles = StyleSheet.create({
   count: { minWidth: 28, textAlign: "center", fontVariant: ["tabular-nums"] },
   largeCount: { fontSize: 50, lineHeight: 62, color: colors.navy900 },
   counter: { flexDirection: "row", alignItems: "center", gap: space.xs },
-  largeCounter: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm },
+  largeCounter: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.sm,
+  },
   counterValue: { alignItems: "center" },
   icon: {
     width: 48,
@@ -444,7 +501,12 @@ export const styles = StyleSheet.create({
     borderTopEndRadius: radius.xl,
     backgroundColor: colors.white,
   },
-  sheetShadow: { elevation: 8, shadowColor: colors.navy900, shadowOpacity: 0.12, shadowRadius: 16 },
+  sheetShadow: {
+    elevation: 8,
+    shadowColor: colors.navy900,
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+  },
   handle: { backgroundColor: colors.ink300, width: 36 },
   input: {
     borderWidth: 1,

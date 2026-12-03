@@ -2,7 +2,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Redirect } from "expo-router";
 import { BusFront, Check, UserRound } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { configured, rpc, supabase } from "../src/api/client";
 import { LanguageSelector } from "../src/components/language-selector";
@@ -64,63 +70,111 @@ export default function Onboarding() {
         <View style={onboarding.hero}>
           <View pointerEvents="none" style={onboarding.art}>
             <Svg width="100%" height="100%" viewBox="0 0 230 230">
-              <Path d="M239 23H150Q115 23 115 56v22q0 26-28 26h-10q-33 0-33 29v23q0 32-35 32H-12" fill="none" stroke={colors.teal700} strokeWidth={22} />
-              <Path d="M237 111h-31q-37 0-37 33v24q0 32-31 32H93" fill="none" stroke={colors.teal500} strokeOpacity={0.65} strokeWidth={3} />
-              <Circle cx={115} cy={70} r={8} fill={colors.navy900} stroke={colors.teal500} strokeWidth={3} />
+              <Path
+                d="M239 23H150Q115 23 115 56v22q0 26-28 26h-10q-33 0-33 29v23q0 32-35 32H-12"
+                fill="none"
+                stroke={colors.teal700}
+                strokeWidth={22}
+              />
+              <Path
+                d="M237 111h-31q-37 0-37 33v24q0 32-31 32H93"
+                fill="none"
+                stroke={colors.teal500}
+                strokeOpacity={0.65}
+                strokeWidth={3}
+              />
+              <Circle
+                cx={115}
+                cy={70}
+                r={8}
+                fill={colors.navy900}
+                stroke={colors.teal500}
+                strokeWidth={3}
+              />
               <Circle cx={93} cy={200} r={7} fill={colors.coral500} />
-              <Circle cx={169} cy={154} r={6} fill={colors.navy900} stroke={colors.teal500} strokeWidth={3} />
+              <Circle
+                cx={169}
+                cy={154}
+                r={6}
+                fill={colors.navy900}
+                stroke={colors.teal500}
+                strokeWidth={3}
+              />
             </Svg>
           </View>
           <BrandMark large />
           <View style={onboarding.heroCopy}>
-            <Copy variant="display" tone={colors.white}>{t("welcome")}</Copy>
+            <Copy variant="display" tone={colors.white}>
+              {t("welcome")}
+            </Copy>
             <Copy tone={colors.teal50}>{t("tagline")}</Copy>
           </View>
         </View>
         <View style={onboarding.form}>
-        {!configured ? <Banner message={t("missingConfig")} /> : null}
-        {!online ? <Banner message={t("offline")} /> : null}
-        {failed || profile.isError ? <Banner message={t("error")} /> : null}
-        <View style={onboarding.field}>
-          <Copy variant="caption" strong tone={colors.ink500}>{t("language")}</Copy>
-          <LanguageSelector />
-        </View>
-        <View style={onboarding.field}>
-          <Copy variant="h2">{t("chooseRole")}</Copy>
-          <View style={onboarding.roles}>
-            {([["rider", UserRound], ["driver", BusFront]] as const).map(([role, Icon]) => {
-              const selected = ui.role === role;
-              return <Pressable key={role} accessibilityRole="button" accessibilityState={{ selected }}
-                onPress={() => ui.setRole(role)}
-                style={({ pressed }) => [onboarding.role, selected && onboarding.selected, pressed && onboarding.pressed]}>
-                <View style={onboarding.roleIcons}>
-                  <Icon color={colors.teal700} size={24} />
-                  {selected ? <Check color={colors.teal700} size={18} /> : null}
-                </View>
-                <Copy variant="h3">{t(role)}</Copy>
-              </Pressable>;
-            })}
+          {!configured ? <Banner message={t("missingConfig")} /> : null}
+          {!online ? <Banner message={t("offline")} /> : null}
+          {failed || profile.isError ? <Banner message={t("error")} /> : null}
+          <View style={onboarding.field}>
+            <Copy variant="caption" strong tone={colors.ink500}>
+              {t("language")}
+            </Copy>
+            <LanguageSelector />
           </View>
-        </View>
-        <View style={onboarding.field}>
-          <Copy variant="caption" strong tone={colors.ink500}>{t("name")}</Copy>
-          <TextInput
-            value={name}
-            onChangeText={setName}
-            placeholder={t("enterName")}
-            accessibilityLabel={t("name")}
-            maxLength={80}
-            autoComplete="given-name"
-            placeholderTextColor={colors.ink500}
-            style={[
-              styles.input,
-              {
-                fontFamily: rtl ? fonts.bodyAr : fonts.bodyLat,
-                textAlign: rtl ? "right" : "left",
-              },
-            ]}
-          />
-        </View>
+          <View style={onboarding.field}>
+            <Copy variant="h2">{t("chooseRole")}</Copy>
+            <View style={onboarding.roles}>
+              {(
+                [
+                  ["rider", UserRound],
+                  ["driver", BusFront],
+                ] as const
+              ).map(([role, Icon]) => {
+                const selected = ui.role === role;
+                return (
+                  <Pressable
+                    key={role}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    onPress={() => ui.setRole(role)}
+                    style={({ pressed }) => [
+                      onboarding.role,
+                      selected && onboarding.selected,
+                      pressed && onboarding.pressed,
+                    ]}
+                  >
+                    <View style={onboarding.roleIcons}>
+                      <Icon color={colors.teal700} size={24} />
+                      {selected ? (
+                        <Check color={colors.teal700} size={18} />
+                      ) : null}
+                    </View>
+                    <Copy variant="h3">{t(role)}</Copy>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+          <View style={onboarding.field}>
+            <Copy variant="caption" strong tone={colors.ink500}>
+              {t("name")}
+            </Copy>
+            <TextInput
+              value={name}
+              onChangeText={setName}
+              placeholder={t("enterName")}
+              accessibilityLabel={t("name")}
+              maxLength={80}
+              autoComplete="given-name"
+              placeholderTextColor={colors.ink500}
+              style={[
+                styles.input,
+                {
+                  fontFamily: rtl ? fonts.bodyAr : fonts.bodyLat,
+                  textAlign: rtl ? "right" : "left",
+                },
+              ]}
+            />
+          </View>
           <Button
             label={t("continue")}
             onPress={() => {
@@ -137,14 +191,51 @@ export default function Onboarding() {
 
 const onboarding = StyleSheet.create({
   page: { flexGrow: 1 },
-  hero: { minHeight: 220, gap: space.lg, justifyContent: "center", paddingHorizontal: space.xxl, paddingTop: space.md, paddingBottom: space.xl, backgroundColor: colors.navy900, overflow: "hidden" },
-  art: { position: "absolute", end: -34, bottom: -25, width: 214, height: 214, opacity: 0.62 },
+  hero: {
+    minHeight: 220,
+    gap: space.lg,
+    justifyContent: "center",
+    paddingHorizontal: space.xxl,
+    paddingTop: space.md,
+    paddingBottom: space.xl,
+    backgroundColor: colors.navy900,
+    overflow: "hidden",
+  },
+  art: {
+    position: "absolute",
+    end: -34,
+    bottom: -25,
+    width: 214,
+    height: 214,
+    opacity: 0.62,
+  },
   heroCopy: { gap: space.xs },
-  form: { flexGrow: 1, padding: space.lg, paddingTop: space.xl, paddingBottom: space.xxl, gap: space.lg, backgroundColor: colors.sand50 },
+  form: {
+    flexGrow: 1,
+    padding: space.lg,
+    paddingTop: space.xl,
+    paddingBottom: space.xxl,
+    gap: space.lg,
+    backgroundColor: colors.sand50,
+  },
   field: { gap: space.sm },
   roles: { flexDirection: "row", gap: space.md },
-  role: { flex: 1, minHeight: 90, justifyContent: "space-between", gap: space.sm, borderWidth: 1, borderColor: colors.line200, borderRadius: radius.lg, backgroundColor: colors.white, padding: space.md },
-  roleIcons: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  role: {
+    flex: 1,
+    minHeight: 90,
+    justifyContent: "space-between",
+    gap: space.sm,
+    borderWidth: 1,
+    borderColor: colors.line200,
+    borderRadius: radius.lg,
+    backgroundColor: colors.white,
+    padding: space.md,
+  },
+  roleIcons: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
   selected: { borderColor: colors.teal600, backgroundColor: colors.teal50 },
   pressed: { opacity: 0.7 },
 });

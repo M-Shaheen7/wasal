@@ -1,9 +1,23 @@
-import type { BottomSheetMethods } from "@gorhom/bottom-sheet";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Redirect, router } from "expo-router";
-import { ArrowDownUp, Crosshair, MapPin, Pencil, Route, Search, X } from "lucide-react-native";
+import {
+  ArrowDownUp,
+  Crosshair,
+  MapPin,
+  Pencil,
+  Route,
+  Search,
+  X,
+} from "lucide-react-native";
 import { useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Keyboard, Linking, StyleSheet, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Keyboard,
+  Linking,
+  StyleSheet,
+  View,
+} from "react-native";
 import { asError, rpc } from "../../src/api/client";
 import {
   emptyNetwork,
@@ -23,6 +37,7 @@ import {
   IconButton,
   LineChip,
   Panel,
+  type PanelRef,
   Screen,
   SeatIndicator,
   styles,
@@ -48,7 +63,7 @@ export default function RiderScreen() {
   const search = useSearch();
   const [submitted, setSubmitted] = useState(false);
   const [showResults, setShowResults] = useState(false);
-  const sheet = useRef<BottomSheetMethods>(null);
+  const sheet = useRef<PanelRef>(null);
   const [selectedStop, setSelectedStop] = useState<Stop | null>(null);
   const [selectedVehicle, setSelectedVehicle] = useState<{
     position: Position;
@@ -158,15 +173,34 @@ export default function RiderScreen() {
             <Copy variant="h1" accessibilityRole="header" style={styles.grow}>
               {t(showResults ? "results" : "planTrip")}
             </Copy>
-            {showResults ? <IconButton framed label={t("editTrip")} onPress={() => setShowResults(false)}>
-              <Pencil size={20} color={colors.teal700} />
-            </IconButton> : null}
+            {showResults ? (
+              <IconButton
+                framed
+                label={t("editTrip")}
+                onPress={() => setShowResults(false)}
+              >
+                <Pencil size={20} color={colors.teal700} />
+              </IconButton>
+            ) : null}
           </View>
           {active.data ? (
-            <Button icon={Route} kind="outline" label={t("activeTrip")}
-              onPress={() => router.push({ pathname: "/trip/[id]", params: { id: active.data } })} />
+            <Button
+              icon={Route}
+              kind="outline"
+              label={t("activeTrip")}
+              onPress={() =>
+                router.push({
+                  pathname: "/trip/[id]",
+                  params: { id: active.data },
+                })
+              }
+            />
           ) : null}
-          {!session.online ? <Banner message={t("offline")} /> : !session.live ? <Banner message={t("reconnecting")} /> : null}
+          {!session.online ? (
+            <Banner message={t("offline")} />
+          ) : !session.live ? (
+            <Banner message={t("reconnecting")} />
+          ) : null}
           {networkQuery.isLoading ? (
             <ActivityIndicator
               accessibilityLabel={t("loading")}
@@ -191,8 +225,13 @@ export default function RiderScreen() {
           {selectedStop ? (
             <Card style={rider.detail}>
               <View style={rider.heading}>
-                <Copy variant="h2" style={styles.grow}>{stopName(selectedStop)}</Copy>
-                <IconButton label={t("dismiss")} onPress={() => setSelectedStop(null)}>
+                <Copy variant="h2" style={styles.grow}>
+                  {stopName(selectedStop)}
+                </Copy>
+                <IconButton
+                  label={t("dismiss")}
+                  onPress={() => setSelectedStop(null)}
+                >
                   <X size={20} color={colors.ink500} />
                 </IconButton>
               </View>
@@ -243,10 +282,13 @@ export default function RiderScreen() {
                 {tappedVehicle.is_simulated ? (
                   <Copy variant="caption">{t("sim")}</Copy>
                 ) : null}
-                <IconButton label={t("dismiss")} onPress={() => {
-                  setSelectedVehicle(null);
-                  setSelectedLine(null);
-                }}>
+                <IconButton
+                  label={t("dismiss")}
+                  onPress={() => {
+                    setSelectedVehicle(null);
+                    setSelectedLine(null);
+                  }}
+                >
                   <X size={20} color={colors.ink500} />
                 </IconButton>
               </View>
@@ -266,88 +308,103 @@ export default function RiderScreen() {
               </Copy>
             </Card>
           ) : null}
-          {!showResults ? <>
-          <View style={rider.planner}>
-            <View style={rider.pointRow}>
-              <View style={rider.pointIcon}><View style={rider.originDot} /></View>
-              <View style={styles.grow}>
-                <PlacePicker
-                  label={t("from")}
-                  endpoint={search.origin}
-                  stops={network.stops}
-                  onFocus={focusPicker}
-                  onSelect={(stop) =>
-                    search.setOrigin({ coordinates: stop.coordinates, stop })
-                  }
+          {!showResults ? (
+            <>
+              <View style={rider.planner}>
+                <View style={rider.pointRow}>
+                  <View style={rider.pointIcon}>
+                    <View style={rider.originDot} />
+                  </View>
+                  <View style={styles.grow}>
+                    <PlacePicker
+                      label={t("from")}
+                      endpoint={search.origin}
+                      stops={network.stops}
+                      onFocus={focusPicker}
+                      onSelect={(stop) =>
+                        search.setOrigin({
+                          coordinates: stop.coordinates,
+                          stop,
+                        })
+                      }
+                    />
+                  </View>
+                  <IconButton label={t("myLocation")} onPress={locate}>
+                    <Crosshair color={colors.teal700} size={22} />
+                  </IconButton>
+                </View>
+                <View style={rider.divider} />
+                <View style={rider.pointRow}>
+                  <View style={rider.pointIcon}>
+                    <MapPin size={20} color={colors.navy900} />
+                  </View>
+                  <View style={styles.grow}>
+                    <PlacePicker
+                      label={t("to")}
+                      endpoint={search.destination}
+                      stops={network.stops}
+                      onFocus={focusPicker}
+                      onSelect={(stop) =>
+                        search.setDestination({
+                          coordinates: stop.coordinates,
+                          stop,
+                        })
+                      }
+                    />
+                  </View>
+                  <IconButton label={t("swap")} onPress={search.swap}>
+                    <ArrowDownUp color={colors.teal700} size={22} />
+                  </IconButton>
+                </View>
+              </View>
+              {located.denied ? (
+                <>
+                  <Banner message={t("locationWhy")} />
+                  <Button
+                    kind="outline"
+                    label={t("settings")}
+                    onPress={() => {
+                      void Linking.openSettings();
+                    }}
+                  />
+                </>
+              ) : null}
+              {located.failed ? <Banner message={t("locateFailed")} /> : null}
+              <View style={rider.passengers}>
+                <Copy strong style={styles.grow}>
+                  {t("passenger")}
+                </Copy>
+                <Counter
+                  value={search.passengers}
+                  min={1}
+                  max={4}
+                  onChange={search.setPassengers}
                 />
               </View>
-              <IconButton label={t("myLocation")} onPress={locate}>
-                <Crosshair color={colors.teal700} size={22} />
-              </IconButton>
-            </View>
-            <View style={rider.divider} />
-            <View style={rider.pointRow}>
-              <View style={rider.pointIcon}><MapPin size={20} color={colors.navy900} /></View>
-              <View style={styles.grow}>
-                <PlacePicker
-                  label={t("to")}
-                  endpoint={search.destination}
-                  stops={network.stops}
-                  onFocus={focusPicker}
-                  onSelect={(stop) =>
-                    search.setDestination({
-                      coordinates: stop.coordinates,
-                      stop,
-                    })
-                  }
-                />
-              </View>
-              <IconButton label={t("swap")} onPress={search.swap}>
-                <ArrowDownUp color={colors.teal700} size={22} />
-              </IconButton>
-            </View>
-          </View>
-            {located.denied ? (
-              <>
-                <Banner message={t("locationWhy")} />
-                <Button
-                  kind="outline"
-                  label={t("settings")}
-                  onPress={() => {
-                    void Linking.openSettings();
-                  }}
-                />
-              </>
-            ) : null}
-            {located.failed ? <Banner message={t("locateFailed")} /> : null}
-            <View style={rider.passengers}>
-              <Copy strong style={styles.grow}>{t("passenger")}</Copy>
-              <Counter
-                value={search.passengers}
-                min={1}
-                max={4}
-                onChange={search.setPassengers}
+              <Button
+                icon={Search}
+                label={t("search")}
+                disabled={
+                  !search.origin || !search.destination || !session.online
+                }
+                busy={results.isLoading}
+                onPress={searchNow}
               />
+            </>
+          ) : (
+            <View style={rider.summary}>
+              <Route color={colors.teal700} size={22} />
+              <View style={styles.grow}>
+                <Copy strong>{endpointName(search.origin)}</Copy>
+                <Copy variant="bodySm" tone={colors.ink500}>
+                  {endpointName(search.destination)}
+                </Copy>
+              </View>
+              <Copy variant="caption" strong tone={colors.teal700}>
+                {t("count", { number: number(search.passengers) })}
+              </Copy>
             </View>
-            <Button
-              icon={Search}
-              label={t("search")}
-              disabled={
-                !search.origin || !search.destination || !session.online
-              }
-              busy={results.isLoading}
-              onPress={searchNow}
-            />
-          </> : <View style={rider.summary}>
-            <Route color={colors.teal700} size={22} />
-            <View style={styles.grow}>
-              <Copy strong>{endpointName(search.origin)}</Copy>
-              <Copy variant="bodySm" tone={colors.ink500}>{endpointName(search.destination)}</Copy>
-            </View>
-            <Copy variant="caption" strong tone={colors.teal700}>
-              {t("count", { number: number(search.passengers) })}
-            </Copy>
-          </View>}
+          )}
           {request.isError ? (
             <Banner
               message={t(
@@ -357,11 +414,22 @@ export default function RiderScreen() {
               )}
             />
           ) : null}
-          {showResults && results.isLoading ? <ActivityIndicator accessibilityLabel={t("loading")} color={colors.teal600} /> : null}
-          {showResults && results.isError ? <>
-            <Banner message={t("error")} />
-            <Button kind="outline" label={t("retry")} onPress={() => void results.refetch()} />
-          </> : null}
+          {showResults && results.isLoading ? (
+            <ActivityIndicator
+              accessibilityLabel={t("loading")}
+              color={colors.teal600}
+            />
+          ) : null}
+          {showResults && results.isError ? (
+            <>
+              <Banner message={t("error")} />
+              <Button
+                kind="outline"
+                label={t("retry")}
+                onPress={() => void results.refetch()}
+              />
+            </>
+          ) : null}
           {showResults && results.data ? (
             <>
               {shown.length === 0 ? (
@@ -423,13 +491,53 @@ export default function RiderScreen() {
 }
 
 const rider = StyleSheet.create({
-  heading: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 44 },
-  planner: { backgroundColor: colors.sand50, borderWidth: 1, borderColor: colors.line200, borderRadius: radius.lg, paddingHorizontal: space.sm },
-  pointRow: { flexDirection: "row", alignItems: "flex-start", gap: space.xs, paddingVertical: space.xs, minHeight: 64 },
-  pointIcon: { width: 36, height: 48, alignItems: "center", justifyContent: "center" },
-  originDot: { width: 14, height: 14, borderRadius: radius.pill, backgroundColor: colors.white, borderColor: colors.teal600, borderWidth: 3 },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line200, marginStart: space.huge },
+  heading: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    minHeight: 44,
+  },
+  planner: {
+    backgroundColor: colors.sand50,
+    borderWidth: 1,
+    borderColor: colors.line200,
+    borderRadius: radius.lg,
+    paddingHorizontal: space.sm,
+  },
+  pointRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: space.xs,
+    paddingVertical: space.xs,
+    minHeight: 64,
+  },
+  pointIcon: {
+    width: 36,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  originDot: {
+    width: 14,
+    height: 14,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
+    borderColor: colors.teal600,
+    borderWidth: 3,
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.line200,
+    marginStart: space.huge,
+  },
   passengers: { flexDirection: "row", alignItems: "center", gap: space.sm },
-  summary: { backgroundColor: colors.teal50, borderRadius: radius.md, padding: space.md, flexDirection: "row", alignItems: "center", gap: space.md },
+  summary: {
+    backgroundColor: colors.teal50,
+    borderRadius: radius.md,
+    padding: space.md,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+  },
   detail: { backgroundColor: colors.sand50 },
 });

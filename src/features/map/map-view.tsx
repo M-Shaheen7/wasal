@@ -462,11 +462,13 @@ export function MapView({
           );
         }}
       >
-        <Copy variant="caption">{t("attribution")}</Copy>
+        <Copy variant="caption" tone={colors.ink500}>
+          {t("attribution")}
+        </Copy>
       </Pressable>
       {onLocate ? (
         <View style={styles.locate}>
-          <IconButton label={t("locate")} onPress={onLocate}>
+          <IconButton label={t("locate")} onPress={onLocate} framed>
             <Navigation color={colors.teal700} size={23} />
           </IconButton>
         </View>
@@ -498,6 +500,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: radius.md,
     backgroundColor: colors.white,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line200,
   },
   locate: {
     position: "absolute",
@@ -505,6 +509,7 @@ const styles = StyleSheet.create({
     end: space.sm,
     backgroundColor: colors.white,
     borderRadius: radius.pill,
+    elevation: 3,
   },
   retry: {
     position: "absolute",

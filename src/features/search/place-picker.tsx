@@ -44,7 +44,9 @@ export function PlacePicker({
   ).slice(0, 5);
   return (
     <View style={picker.field}>
-      <Copy variant="caption" strong tone={colors.ink500}>{label}</Copy>
+      <Copy variant="caption" strong tone={colors.ink500}>
+        {label}
+      </Copy>
       <BottomSheetTextInput
         value={editing ? text : selected}
         placeholder={t("findStop")}
@@ -98,7 +100,13 @@ export function PlacePicker({
 
 const picker = StyleSheet.create({
   field: { gap: 0 },
-  input: { paddingHorizontal: 0, paddingVertical: space.xs, color: colors.ink800, fontSize: 16, minHeight: 40 },
+  input: {
+    paddingHorizontal: 0,
+    paddingVertical: space.xs,
+    color: colors.ink800,
+    fontSize: 16,
+    minHeight: 48,
+  },
   suggestion: {
     minHeight: 48,
     flexDirection: "row",

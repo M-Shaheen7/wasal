@@ -38,7 +38,12 @@ export function Stepper({ status }: { status: TripStatus }) {
           >
             {index < current ? <Check size={12} color={colors.white} /> : null}
           </View>
-          <Copy variant="caption" strong={index === current} tone={index <= current ? colors.teal700 : colors.ink500} style={styles.label}>
+          <Copy
+            variant="caption"
+            strong={index === current}
+            tone={index <= current ? colors.teal700 : colors.ink500}
+            style={styles.label}
+          >
             {t(step.copy)}
           </Copy>
         </View>
@@ -48,8 +53,19 @@ export function Stepper({ status }: { status: TripStatus }) {
 }
 
 const styles = StyleSheet.create({
-  list: { flexDirection: "row", alignItems: "flex-start", paddingVertical: space.sm },
-  track: { position: "absolute", start: "10%", end: "10%", top: space.sm + 9, height: 2, backgroundColor: colors.line200 },
+  list: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    paddingVertical: space.sm,
+  },
+  track: {
+    position: "absolute",
+    start: "10%",
+    end: "10%",
+    top: space.sm + 9,
+    height: 2,
+    backgroundColor: colors.line200,
+  },
   trackProgress: { height: 2, backgroundColor: colors.teal600 },
   step: { flex: 1, alignItems: "center", gap: space.xs },
   dot: {

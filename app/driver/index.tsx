@@ -2,12 +2,24 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import * as Notifications from "expo-notifications";
 import { Redirect } from "expo-router";
+import {
+  BusFront,
+  Check,
+  Clock3,
+  LocateFixed,
+  Radio,
+  Shield,
+  Square,
+  Ticket,
+} from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   Linking,
+  Pressable,
   ScrollView,
+  StyleSheet,
   View,
 } from "react-native";
 import { asError, rpc } from "../../src/api/client";
@@ -19,6 +31,7 @@ import {
   useVehicles,
 } from "../../src/api/queries";
 import type { Shift, Trip, TripStatus, Vehicle } from "../../src/api/types";
+import { RouteStops } from "../../src/components/route-stops";
 import {
   Banner,
   Button,
@@ -45,7 +58,7 @@ import {
 import { useCopy } from "../../src/i18n";
 import { ageSeconds, secondsUntil } from "../../src/lib/geo";
 import { useClock } from "../../src/lib/use-clock";
-import { colors } from "../../src/theme/tokens";
+import { colors, radius, space } from "../../src/theme/tokens";
 
 export default function DriverScreen() {
   const { t, number, language } = useCopy();
@@ -222,7 +235,7 @@ export default function DriverScreen() {
   const actionMessage = asError(action.error);
 
   return (
-    <Screen title={t("shift")} action={<RouteActions />}>
+    <Screen title={t("shift")} brand action={<RouteActions />}>
       <ScrollView contentContainerStyle={styles.content}>
         {!session.online ? (
           <Banner message={t("offline")} />
@@ -251,112 +264,150 @@ export default function DriverScreen() {
           <Banner message={t("driverError")} />
         ) : null}
         {pendingEnd ? <Banner message={t("sharingPending")} /> : null}
-        <Card>
-          <Copy variant="h2">
-            {tracking && running ? t("sharing") : t("sharingOff")}
-          </Copy>
-          {tracking && position ? (
-            <Copy variant="bodySm">
-              {t("lastSent", {
-                seconds: number(ageSeconds(position.recorded_at, now)),
-              })}
+        <View style={driverStyles.shift}>
+          <View style={driverStyles.statusRow}>
+            <View style={driverStyles.radio}>
+              <Radio
+                size={23}
+                color={tracking && running ? colors.sun400 : colors.teal50}
+              />
+            </View>
+            <View style={styles.grow}>
+              <Copy variant="h3" tone={colors.white}>
+                {tracking && running ? t("sharing") : t("sharingOff")}
+              </Copy>
+              {tracking && position ? (
+                <Copy variant="caption" tone={colors.teal50}>
+                  {t("lastSent", {
+                    seconds: number(ageSeconds(position.recorded_at, now)),
+                  })}
+                </Copy>
+              ) : null}
+            </View>
+            {line && running ? (
+              <LineChip code={line.code} color={line.color} />
+            ) : null}
+          </View>
+          {line && running ? (
+            <Copy tone={colors.teal50}>
+              {language === "ar" ? line.name_ar : line.name_en}
             </Copy>
           ) : null}
-          {line && running ? (
-            <View style={styles.row}>
-              <LineChip code={line.code} color={line.color} />
-              <Copy>{language === "ar" ? line.name_ar : line.name_en}</Copy>
-            </View>
+          {running || pendingEnd ? (
+            <Button
+              icon={Square}
+              kind="danger"
+              label={t("endShift")}
+              busy={end.isPending}
+              onPress={() => end.mutate()}
+            />
           ) : null}
-          {!running && !pendingEnd ? (
-            <>
-              <Copy variant="bodySm">
-                {assigned.data?.length
-                  ? t("chooseVehicle")
-                  : t("assignedEmpty")}
-              </Copy>
-              {assigned.data?.map((item) => {
-                const route = network.lines.find(
-                  ({ id }) => id === item.line_id,
-                );
-                const label = route
-                  ? `${route.code} · ${language === "ar" ? route.name_ar : route.name_en}`
-                  : item.id;
-                return (
-                  <Button
-                    key={item.id}
-                    kind={selected?.id === item.id ? "primary" : "outline"}
-                    label={label}
-                    onPress={() => {
-                      setPicked(item.id);
-                      setInitialSeats(null);
-                    }}
-                  />
-                );
-              })}
-              {selected ? (
+        </View>
+        {!running && !pendingEnd ? (
+          <Card style={driverStyles.controlCard}>
+            {assigned.data?.length ? (
+              <Copy variant="h2">{t("chooseVehicle")}</Copy>
+            ) : (
+              <Copy tone={colors.ink500}>{t("assignedEmpty")}</Copy>
+            )}
+            {assigned.data?.map((item) => {
+              const route = network.lines.find(({ id }) => id === item.line_id);
+              const isSelected = selected?.id === item.id;
+              return (
+                <Pressable
+                  key={item.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  onPress={() => {
+                    setPicked(item.id);
+                    setInitialSeats(null);
+                  }}
+                  style={({ pressed }) => [
+                    driverStyles.vehicleChoice,
+                    isSelected && driverStyles.selected,
+                    pressed && driverStyles.pressed,
+                  ]}
+                >
+                  {route ? (
+                    <LineChip code={route.code} color={route.color} />
+                  ) : (
+                    <BusFront color={colors.teal700} size={22} />
+                  )}
+                  <Copy style={styles.grow} strong>
+                    {route
+                      ? language === "ar"
+                        ? route.name_ar
+                        : route.name_en
+                      : t(item.type)}
+                  </Copy>
+                  {isSelected ? (
+                    <Check color={colors.teal700} size={20} />
+                  ) : null}
+                </Pressable>
+              );
+            })}
+            {selected ? (
+              <View style={driverStyles.seatsPanel}>
+                <Copy variant="bodySm" strong style={styles.center}>
+                  {t("seatCounter")}
+                </Copy>
                 <Counter
                   value={openSeats}
                   min={0}
                   max={selected.capacity}
                   onChange={setInitialSeats}
                   large
+                  capacity={t("capacity", {
+                    number: number(selected.capacity),
+                  })}
                 />
-              ) : null}
-            </>
-          ) : null}
-          {denied ? (
-            <>
-              <Banner message={t("backgroundWhy")} />
-              <Button
-                kind="outline"
-                label={t("settings")}
-                onPress={() => {
-                  void Linking.openSettings();
-                }}
-              />
-            </>
-          ) : null}
-          {!pendingEnd && (!running || !tracking) ? (
+              </View>
+            ) : null}
+          </Card>
+        ) : null}
+        {denied ? (
+          <>
+            <Banner message={t("backgroundWhy")} />
             <Button
-              driver
-              label={t(running ? "resumeShift" : "startShift")}
-              disabled={!selected || !session.online}
-              busy={start.isPending}
-              onPress={explain}
-            />
-          ) : null}
-          {running || pendingEnd ? (
-            <Button
-              driver
               kind="outline"
-              label={t("endShift")}
-              busy={end.isPending}
-              onPress={() => end.mutate()}
+              label={t("settings")}
+              onPress={() => void Linking.openSettings()}
             />
-          ) : null}
-        </Card>
+          </>
+        ) : null}
+        {!pendingEnd && (!running || !tracking) ? (
+          <Button
+            driver
+            icon={LocateFixed}
+            label={t(running ? "resumeShift" : "startShift")}
+            disabled={!selected || !session.online}
+            busy={start.isPending}
+            onPress={explain}
+          />
+        ) : null}
         {running && vehicle ? (
           <>
-            <Card>
-              <Copy variant="h2">{t("seatCounter")}</Copy>
+            <Card style={driverStyles.controlCard}>
+              <View style={styles.row}>
+                <Ticket size={21} color={colors.teal700} />
+                <Copy variant="h2">{t("seatCounter")}</Copy>
+              </View>
               <Counter
                 value={vehicle.seats_free}
                 min={0}
-                max={
-                  session.online && !update.isPending
-                    ? vehicle.capacity
-                    : vehicle.seats_free
-                }
+                max={vehicle.capacity}
                 onChange={(value) => {
                   if (session.online && !update.isPending)
                     update.mutate(value - vehicle.seats_free);
                 }}
                 large
+                capacity={t("capacity", { number: number(vehicle.capacity) })}
+                disabled={!session.online || update.isPending}
               />
-              <Copy>{t("capacity", { number: number(vehicle.capacity) })}</Copy>
             </Card>
-            <Copy variant="h2">{t("requestInbox")}</Copy>
+            <Copy variant="h2" accessibilityRole="header">
+              {t("requestInbox")}
+            </Copy>
             {action.isError ? (
               <Banner
                 message={t(
@@ -370,22 +421,29 @@ export default function DriverScreen() {
             ) : null}
             {!waiting.length ? <Banner message={t("noRequests")} /> : null}
             {waiting.map((trip) => (
-              <Card
-                key={trip.id}
-                style={{
-                  backgroundColor: colors.coral50,
-                  borderTopColor: colors.coral500,
-                  borderTopWidth: 3,
-                }}
-              >
-                <Copy variant="h2">{trip.rider_first_name ?? t("rider")}</Copy>
-                <Copy>{t("count", { number: number(trip.passengers) })}</Copy>
-                <Copy>
-                  {t("pickup")} · {stopName(trip.pickup_stop_id)}
-                </Copy>
-                <Copy>
-                  {t("dropoff")} · {stopName(trip.dropoff_stop_id)}
-                </Copy>
+              <Card key={trip.id} style={driverStyles.request}>
+                <View style={driverStyles.requestHeading}>
+                  <View style={styles.grow}>
+                    <Copy variant="h2">
+                      {trip.rider_first_name ?? t("rider")}
+                    </Copy>
+                    <Copy variant="bodySm" tone={colors.ink500}>
+                      {t("count", { number: number(trip.passengers) })}
+                    </Copy>
+                  </View>
+                  <View style={driverStyles.countdown}>
+                    <Clock3 size={16} color={colors.navy900} />
+                    <Copy variant="caption" strong>
+                      {t("remaining", {
+                        seconds: number(secondsUntil(trip.expires_at, now)),
+                      })}
+                    </Copy>
+                  </View>
+                </View>
+                <RouteStops
+                  origin={stopName(trip.pickup_stop_id)}
+                  destination={stopName(trip.dropoff_stop_id)}
+                />
                 <View style={styles.row}>
                   {trip.distance_m !== null ? (
                     <Copy>
@@ -410,31 +468,40 @@ export default function DriverScreen() {
                     ),
                   })}
                 </Copy>
-                <Copy>
-                  {t("remaining", {
-                    seconds: number(secondsUntil(trip.expires_at, now)),
-                  })}
-                </Copy>
-                {!safe ? <Banner message={t("stopSafely")} /> : null}
-                <Button
-                  driver
-                  label={t("accept")}
-                  disabled={
-                    controlsDisabled || vehicle.seats_free < trip.passengers
-                  }
-                  onPress={() =>
-                    action.mutate({ op: "accept_request", requestId: trip.id })
-                  }
-                />
-                <Button
-                  driver
-                  kind="outline"
-                  label={t("skipRequest")}
-                  disabled={controlsDisabled}
-                  onPress={() =>
-                    action.mutate({ op: "skip_request", requestId: trip.id })
-                  }
-                />
+                {!safe ? (
+                  <View style={driverStyles.safety}>
+                    <Shield size={22} color={colors.navy900} />
+                    <Copy variant="bodySm" strong style={styles.grow}>
+                      {t("stopSafely")}
+                    </Copy>
+                  </View>
+                ) : null}
+                <View style={driverStyles.actions}>
+                  <Button
+                    driver
+                    style={driverStyles.action}
+                    label={t("accept")}
+                    disabled={
+                      controlsDisabled || vehicle.seats_free < trip.passengers
+                    }
+                    onPress={() =>
+                      action.mutate({
+                        op: "accept_request",
+                        requestId: trip.id,
+                      })
+                    }
+                  />
+                  <Button
+                    driver
+                    kind="outline"
+                    style={driverStyles.action}
+                    label={t("skipRequest")}
+                    disabled={controlsDisabled}
+                    onPress={() =>
+                      action.mutate({ op: "skip_request", requestId: trip.id })
+                    }
+                  />
+                </View>
               </Card>
             ))}
             {activeTrips.length ? (
@@ -447,12 +514,10 @@ export default function DriverScreen() {
                     ? t("cancelledByRider")
                     : (trip.rider_first_name ?? t("rider"))}
                 </Copy>
-                <Copy>
-                  {t("pickup")} · {stopName(trip.pickup_stop_id)}
-                </Copy>
-                <Copy>
-                  {t("dropoff")} · {stopName(trip.dropoff_stop_id)}
-                </Copy>
+                <RouteStops
+                  origin={stopName(trip.pickup_stop_id)}
+                  destination={stopName(trip.dropoff_stop_id)}
+                />
                 {trip.status === "at_pickup" ? (
                   <Button
                     driver
@@ -489,3 +554,68 @@ export default function DriverScreen() {
     </Screen>
   );
 }
+
+const driverStyles = StyleSheet.create({
+  shift: {
+    backgroundColor: colors.navy900,
+    borderRadius: radius.xl,
+    padding: space.lg,
+    gap: space.md,
+  },
+  statusRow: { flexDirection: "row", alignItems: "center", gap: space.md },
+  radio: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
+    backgroundColor: colors.teal700,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  controlCard: { gap: space.md },
+  vehicleChoice: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    minHeight: 52,
+    borderWidth: 1,
+    borderColor: colors.line200,
+    borderRadius: radius.md,
+    padding: space.sm,
+  },
+  selected: { borderColor: colors.teal600, backgroundColor: colors.teal50 },
+  pressed: { opacity: 0.7 },
+  seatsPanel: {
+    padding: space.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.sand50,
+  },
+  request: {
+    gap: space.md,
+    borderStartWidth: 4,
+    borderStartColor: colors.coral500,
+  },
+  requestHeading: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  countdown: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.xs,
+    padding: space.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.coral50,
+  },
+  safety: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    padding: space.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.sun50,
+  },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  action: {
+    flexGrow: 1,
+    flexBasis: "42%",
+    minWidth: 126,
+    paddingHorizontal: space.sm,
+  },
+});

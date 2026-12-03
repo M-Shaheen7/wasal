@@ -29,7 +29,12 @@ export function LanguageSelector() {
   );
 }
 
-function LanguageOption({ label, selected, onPress, language }: {
+function LanguageOption({
+  label,
+  selected,
+  onPress,
+  language,
+}: {
   label: string;
   selected: boolean;
   onPress: () => void;
@@ -41,16 +46,38 @@ function LanguageOption({ label, selected, onPress, language }: {
       accessibilityLanguage={language}
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={({ pressed }) => [styles.option, selected && styles.selected, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.option,
+        selected && styles.selected,
+        pressed && styles.pressed,
+      ]}
     >
-      <Copy strong style={styles.label} tone={selected ? colors.teal700 : colors.ink500}>{label}</Copy>
+      <Copy
+        strong
+        style={styles.label}
+        tone={selected ? colors.teal700 : colors.ink500}
+      >
+        {label}
+      </Copy>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  rail: { flexDirection: "row", backgroundColor: colors.teal50, padding: space.xs, gap: space.xs, borderRadius: radius.md },
-  option: { flex: 1, minHeight: 48, borderRadius: radius.sm, justifyContent: "center", paddingHorizontal: space.sm },
+  rail: {
+    flexDirection: "row",
+    backgroundColor: colors.teal50,
+    padding: space.xs,
+    gap: space.xs,
+    borderRadius: radius.md,
+  },
+  option: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: radius.sm,
+    justifyContent: "center",
+    paddingHorizontal: space.sm,
+  },
   selected: { backgroundColor: colors.white },
   pressed: { opacity: 0.7 },
   label: { textAlign: "center" },

@@ -202,16 +202,33 @@ export default function TripScreen() {
   const stopName = (stop: typeof pickup) =>
     stop ? (language === "ar" ? stop.name_ar : stop.name_en) : "";
   const canShowDriver = waitingForPickup || status === "onboard";
-  const eta = waitingForPickup && trip?.eta_min_s && trip.eta_max_s
-    ? t("eta", { min: number(trip.eta_min_s / 60), max: number(trip.eta_max_s / 60) })
-    : null;
-  const primary = status === "at_pickup"
-    ? { label: t("onBoard"), run: () => advance.mutate({ status: "onboard" }), busy: advance.isPending }
-    : status === "onboard"
-      ? { label: t("arrived"), run: () => advance.mutate({ status: "completed" }), busy: advance.isPending }
-      : status === "expired" && alternative
-        ? { label: t("nextVehicle"), run: () => retry.mutate(), busy: retry.isPending }
-        : null;
+  const eta =
+    waitingForPickup && trip?.eta_min_s && trip.eta_max_s
+      ? t("eta", {
+          min: number(trip.eta_min_s / 60),
+          max: number(trip.eta_max_s / 60),
+        })
+      : null;
+  const primary =
+    status === "at_pickup"
+      ? {
+          label: t("onBoard"),
+          run: () => advance.mutate({ status: "onboard" }),
+          busy: advance.isPending,
+        }
+      : status === "onboard"
+        ? {
+            label: t("arrived"),
+            run: () => advance.mutate({ status: "completed" }),
+            busy: advance.isPending,
+          }
+        : status === "expired" && alternative
+          ? {
+              label: t("nextVehicle"),
+              run: () => retry.mutate(),
+              busy: retry.isPending,
+            }
+          : null;
 
   return (
     <Screen title={t("activeTrip")} onBack={() => router.replace("/rider")}>
@@ -259,23 +276,48 @@ export default function TripScreen() {
                   </Copy>
                 </View>
               ) : null}
-              {eta ? <View>
-                <Copy variant="caption" strong tone={colors.teal50}>{t("pickupEta")}</Copy>
-                <Copy variant="display" tone={colors.white} style={tripStyles.eta}>{eta}</Copy>
-              </View> : null}
+              {eta ? (
+                <View>
+                  <Copy variant="caption" strong tone={colors.teal50}>
+                    {t("pickupEta")}
+                  </Copy>
+                  <Copy
+                    variant="display"
+                    tone={colors.white}
+                    style={tripStyles.eta}
+                  >
+                    {eta}
+                  </Copy>
+                </View>
+              ) : null}
               {waitingForPickup && !trip.reliable_eta ? (
-                <Copy variant="caption" tone={colors.sun400}>{t("lessReliable")}</Copy>
+                <Copy variant="caption" tone={colors.sun400}>
+                  {t("lessReliable")}
+                </Copy>
               ) : null}
             </View>
-            {pickup || dropoff || (canShowDriver && (trip.driver_first_name || trip.plate)) ? (
+            {pickup ||
+            dropoff ||
+            (canShowDriver && (trip.driver_first_name || trip.plate)) ? (
               <Card style={tripStyles.routeCard}>
-                <RouteStops origin={stopName(pickup)} destination={stopName(dropoff)} />
+                <RouteStops
+                  origin={stopName(pickup)}
+                  destination={stopName(dropoff)}
+                />
                 {canShowDriver && (trip.driver_first_name || trip.plate) ? (
                   <View style={tripStyles.driver}>
-                    <View style={tripStyles.driverIcon}><UserRound size={20} color={colors.teal700} /></View>
+                    <View style={tripStyles.driverIcon}>
+                      <UserRound size={20} color={colors.teal700} />
+                    </View>
                     <View style={styles.grow}>
-                      {trip.driver_first_name ? <Copy strong>{trip.driver_first_name}</Copy> : null}
-                      {trip.plate ? <Copy variant="bodySm" tone={colors.ink500}>{t("plate", { plate: trip.plate })}</Copy> : null}
+                      {trip.driver_first_name ? (
+                        <Copy strong>{trip.driver_first_name}</Copy>
+                      ) : null}
+                      {trip.plate ? (
+                        <Copy variant="bodySm" tone={colors.ink500}>
+                          {t("plate", { plate: trip.plate })}
+                        </Copy>
+                      ) : null}
                     </View>
                   </View>
                 ) : null}
@@ -283,7 +325,10 @@ export default function TripScreen() {
             ) : null}
             <Stepper status={status} />
             {trip.pickup_alert_ready && waitingForPickup ? (
-              <Banner alert message={t("alertBody", { line: line?.code ?? "" })} />
+              <Banner
+                alert
+                message={t("alertBody", { line: line?.code ?? "" })}
+              />
             ) : null}
             {overlay ? (
               <View style={tripStyles.map}>
@@ -356,7 +401,13 @@ export default function TripScreen() {
       </ScrollView>
       {primary ? (
         <View style={tripStyles.footer}>
-          <Button icon={Route} label={primary.label} onPress={primary.run} busy={primary.busy} disabled={!session.online} />
+          <Button
+            icon={Route}
+            label={primary.label}
+            onPress={primary.run}
+            busy={primary.busy}
+            disabled={!session.online}
+          />
         </View>
       ) : null}
     </Screen>
@@ -364,13 +415,43 @@ export default function TripScreen() {
 }
 
 const tripStyles = StyleSheet.create({
-  hero: { padding: space.lg, gap: space.md, borderRadius: radius.xl, backgroundColor: colors.navy900 },
+  hero: {
+    padding: space.lg,
+    gap: space.md,
+    borderRadius: radius.xl,
+    backgroundColor: colors.navy900,
+  },
   statusRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   eta: { fontVariant: ["tabular-nums"] },
   routeCard: { gap: space.md },
-  driver: { flexDirection: "row", alignItems: "center", gap: space.md, paddingTop: space.sm,
-    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line200 },
-  driverIcon: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: radius.pill, backgroundColor: colors.teal50 },
-  map: { height: 300, borderRadius: radius.lg, borderColor: colors.line200, borderWidth: 1, overflow: "hidden" },
-  footer: { paddingHorizontal: space.lg, paddingVertical: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line200, backgroundColor: colors.white },
+  driver: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    paddingTop: space.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.line200,
+  },
+  driverIcon: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    backgroundColor: colors.teal50,
+  },
+  map: {
+    height: 300,
+    borderRadius: radius.lg,
+    borderColor: colors.line200,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  footer: {
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.line200,
+    backgroundColor: colors.white,
+  },
 });
