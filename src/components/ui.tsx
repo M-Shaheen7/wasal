@@ -67,7 +67,7 @@ export function Copy({
           fontSize: Math.max(12, size.size),
           lineHeight: size.line + (rtl ? 2 : 0),
           writingDirection: rtl ? "rtl" : "ltr",
-          textAlign: rtl ? "right" : "left",
+          textAlign: "start",
         },
         style,
       ]}
@@ -313,7 +313,7 @@ export function Panel({
   children,
   sheetRef,
 }: PropsWithChildren<{ sheetRef: Ref<PanelRef> }>) {
-  const snapPoints = useMemo(() => ["20%", "52%", "89%"], []);
+  const snapPoints = useMemo(() => ["20%", "55%", "89%"], []);
   return (
     <BottomSheet
       ref={sheetRef}

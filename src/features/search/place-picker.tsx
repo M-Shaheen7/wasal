@@ -66,7 +66,7 @@ export function PlacePicker({
           picker.input,
           {
             fontFamily: rtl ? fonts.bodyAr : fonts.bodyLat,
-            textAlign: rtl ? "right" : "left",
+            textAlign: "start",
           },
         ]}
       />
