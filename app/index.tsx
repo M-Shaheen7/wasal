@@ -10,7 +10,9 @@ import {
   View,
 } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
-import { configured, rpc, supabase } from "../src/api/client";
+import { configured, demoMode, rpc, supabase } from "../src/api/client";
+import { demoAccountId } from "../src/api/demo-data";
+import type { Profile } from "../src/api/types";
 import { LanguageSelector } from "../src/components/language-selector";
 import {
   Banner,
@@ -39,14 +41,14 @@ export default function Onboarding() {
     setFailed(false);
     setSigningIn(true);
     try {
-      let userId = session?.user.id;
+      let userId = demoMode ? demoAccountId : session?.user.id;
       if (!userId) {
         const { data, error } = await supabase.auth.signInAnonymously();
         if (error || !data.user) throw error ?? new Error("Missing session");
         userId = data.user.id;
       }
-      const result = await rpc("ensure_profile", {
-        name: name.trim(),
+      const result = await rpc<Profile>("ensure_profile", {
+        name: name.trim() || t("demoRiderName"),
         language: ui.language,
       });
       await client.cancelQueries({ queryKey: ["profile", userId] });
@@ -111,7 +113,10 @@ export default function Onboarding() {
           </View>
         </View>
         <View style={onboarding.form}>
-          {!configured ? <Banner message={t("missingConfig")} /> : null}
+          {demoMode ? <Banner message={t("demoData")} /> : null}
+          {!demoMode && !configured ? (
+            <Banner message={t("missingConfig")} />
+          ) : null}
           {!online ? <Banner message={t("offline")} /> : null}
           {failed || profile.isError ? <Banner message={t("error")} /> : null}
           <View style={onboarding.field}>
@@ -161,7 +166,7 @@ export default function Onboarding() {
             <TextInput
               value={name}
               onChangeText={setName}
-              placeholder={t("enterName")}
+              placeholder={t(demoMode ? "demoRiderName" : "enterName")}
               accessibilityLabel={t("name")}
               maxLength={80}
               autoComplete="given-name"
@@ -176,12 +181,12 @@ export default function Onboarding() {
             />
           </View>
           <Button
-            label={t("continue")}
+            label={t(demoMode ? "enterDemo" : "continue")}
             onPress={() => {
               void signIn();
             }}
             busy={signingIn || busy || profile.isLoading}
-            disabled={!configured || !online || !name.trim()}
+            disabled={!online || (!demoMode && (!configured || !name.trim()))}
           />
         </View>
       </ScrollView>

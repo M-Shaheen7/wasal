@@ -3,7 +3,8 @@ import { Redirect, router } from "expo-router";
 import { Globe2, LogOut, RotateCcw, UserRound } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
-import { demoMode, rpc, supabase } from "../src/api/client";
+import { demoMode, demoResetEnabled, rpc, supabase } from "../src/api/client";
+import { signOutDemo } from "../src/api/demo";
 import { LanguageSelector } from "../src/components/language-selector";
 import {
   Banner,
@@ -71,7 +72,7 @@ export default function ProfileScreen() {
               </Copy>
             </View>
           </View>
-          {session?.user.id ? (
+          {!demoMode && session?.user.id ? (
             <View style={profileStyles.account}>
               <Copy variant="caption" strong tone={colors.ink500}>
                 {t("account")}
@@ -97,9 +98,12 @@ export default function ProfileScreen() {
           </View>
           <LanguageSelector />
         </Card>
-        {demoMode && profile.data?.demo_operator ? (
+        {demoResetEnabled && profile.data?.demo_operator ? (
           <Card>
             <Copy variant="h2">{t("demo")}</Copy>
+            {demoMode ? (
+              <Copy tone={colors.ink500}>{t("demoData")}</Copy>
+            ) : null}
             <Button
               icon={RotateCcw}
               kind="outline"
@@ -110,6 +114,7 @@ export default function ProfileScreen() {
                 confirm(t("reset"), t("resetPrompt"), async () => {
                   await rpc("demo_reset");
                   await stopPickupMonitor();
+                  if (demoMode) clearSearch();
                   await query.invalidateQueries();
                   setNotice("resetDone");
                 })
@@ -124,22 +129,37 @@ export default function ProfileScreen() {
           disabled={!online}
           busy={saving}
           onPress={() =>
-            confirm(t("signOut"), t("signOutPrompt"), async () => {
-              await stopPickupMonitor();
-              await endDriverSharing();
-              const { error } = await supabase.auth.signOut({ scope: "local" });
-              if (error) throw error;
-              const search = useSearch.getState();
-              search.setOrigin(null);
-              search.setDestination(null);
-              search.setPassengers(1);
-              router.replace("/");
-            })
+            confirm(
+              t("signOut"),
+              t(demoMode ? "demoSignOutPrompt" : "signOutPrompt"),
+              async () => {
+                await stopPickupMonitor();
+                if (demoMode) {
+                  signOutDemo();
+                  query.clear();
+                } else {
+                  await endDriverSharing();
+                  const { error } = await supabase.auth.signOut({
+                    scope: "local",
+                  });
+                  if (error) throw error;
+                }
+                clearSearch();
+                router.replace("/");
+              },
+            )
           }
         />
       </ScrollView>
     </Screen>
   );
+}
+
+function clearSearch() {
+  const search = useSearch.getState();
+  search.setOrigin(null);
+  search.setDestination(null);
+  search.setPassengers(1);
 }
 
 const profileStyles = StyleSheet.create({

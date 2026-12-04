@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { rpc, supabase } from "./client";
+import { demoMode, rpc, supabase } from "./client";
+import { demoDb, demoPositions, tickDemo } from "./demo";
 import type {
   Coordinate,
   Network,
@@ -12,7 +13,9 @@ import type {
   Vehicle,
 } from "./types";
 
-const networkCache = "wasal-map-network-v1";
+const networkCache = demoMode
+  ? "wasal-demo-network-v1"
+  : "wasal-map-network-v1";
 export const emptyNetwork: Network = { lines: [], stops: [] };
 export const searchArgs = (
   origin: Coordinate,
@@ -58,6 +61,7 @@ export function useVehicles(enabled = true) {
     queryKey: ["vehicles"],
     enabled,
     queryFn: async () => {
+      if (demoMode) return demoDb.getState().fleet;
       const { data, error } = await supabase
         .from("vehicles")
         .select("id,line_id,type,capacity,seats_free,is_simulated");
@@ -71,7 +75,9 @@ export function usePositions(enabled = true) {
   return useQuery({
     queryKey: ["positions"],
     enabled,
+    refetchInterval: demoMode ? 1500 : false,
     queryFn: async () => {
+      if (demoMode) return demoPositions();
       const { data, error } = await supabase
         .from("vehicle_positions_latest")
         .select(
@@ -96,6 +102,7 @@ export function useShift() {
   return useQuery({
     queryKey: ["shift"],
     queryFn: async () => {
+      if (demoMode) return demoDb.getState().shift;
       const { data, error } = await supabase
         .from("driver_sessions")
         .select("id,vehicle_id,line_id")
@@ -120,6 +127,17 @@ export function useLiveUpdates(userId: string | null) {
   const [connected, setConnected] = useState(false);
   useEffect(() => {
     if (!userId) return;
+    if (demoMode) {
+      const unsubscribe = demoDb.subscribe(() => {
+        void client.invalidateQueries(undefined, { cancelRefetch: false });
+      });
+      tickDemo();
+      const clock = setInterval(tickDemo, 1000);
+      return () => {
+        clearInterval(clock);
+        unsubscribe();
+      };
+    }
     let timer: ReturnType<typeof setTimeout> | undefined;
     let active = true;
     const pending = new Set<string>();
@@ -177,5 +195,5 @@ export function useLiveUpdates(userId: string | null) {
       void supabase.removeChannel(channel);
     };
   }, [client, userId]);
-  return connected;
+  return demoMode || connected;
 }

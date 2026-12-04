@@ -2,9 +2,18 @@
 
 Wasal is an Arabic-first Android app for Greater Cairo’s public microbuses and buses. Riders can find vehicles going their way, see available seats and an ETA range, and request a pickup from a participating driver. Drivers share their vehicle location during a shift and accept requests while stopped. Simulated vehicles are labelled `SIM`.
 
-The checkout includes the Android demo implementation and an isolated PostGIS test suite. Live sign-off uses a team-owned Supabase project, verified Cairo routes and stops, and two physical Android phones. The demo feature status is in [REQUIREMENTS-STATUS.md](docs/REQUIREMENTS-STATUS.md).
+The Android app opens in demo mode by default. Demo profiles, sample Cairo routes, vehicle locations, seats, and reservations use an on-device mock database. Live testing uses a team-owned Supabase project, verified Cairo routes and stops, and two physical Android phones. The requirements status is in [REQUIREMENTS-STATUS.md](docs/REQUIREMENTS-STATUS.md).
 
-## Architecture
+## Run the demo
+
+1. Install Node 24, JDK 17, and Android Studio with Android SDK Platform 37 and platform tools. Run `npm ci`, then `npx expo run:android` with an emulator or Android phone connected. If the development client asks for Metro, run `npm start`.
+2. Tap **Enter demo**. In Rider mode, tap **Try Tahrir to Dokki** and request a seat. With your practice shift off, the simulated driver accepts automatically. After it reaches pickup, you can board and complete the trip.
+3. Tap **Driver** in the Rider header, then **Start shift**. The assigned demo vehicle gets a sample seat request. Try accepting it, changing the available seats, and completing the pickup and drop-off.
+4. Open **Profile → Reset demo** to clear reservations, end the practice shift, and restore starting seats.
+
+The demo needs zero Supabase configuration and uses simulated GPS. State belongs to the current device. Street tiles use OpenFreeMap when available. Wasal shows its sample routes and stops on a plain map if the tiles fail.
+
+## Live architecture
 
 ```mermaid
 flowchart LR
@@ -21,10 +30,10 @@ flowchart LR
 
 The app uses Expo SDK 58, Expo Router, MapLibre, TanStack Query, Zustand, and i18next. PostGIS handles route filtering and matching. Database RPCs enforce participant permissions, driver speed and trip status, reserve seats atomically, and restrict driver identity to the rider’s active reservation.
 
-## Install and configure
+## Configure a live backend
 
 1. Install Node 24, JDK 17, and Android Studio with Android SDK Platform 37 and platform tools. Enable USB debugging and accept each phone’s authorization prompt. Check the two device IDs with `adb devices -l`.
-2. Run `npm ci`. Copy `.env.example` to `.env`. The app uses `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, and the default OpenFreeMap style unless overridden. Set `EXPO_PUBLIC_DEMO_MODE=true` for filming. Use `SUPABASE_SERVICE_ROLE_KEY` for the provisioning and simulator scripts and `SUPABASE_DB_URL` for the importer. Keep both out of app config and Git.
+2. Run `npm ci`. Copy `.env.example` to `.env` and set `EXPO_PUBLIC_DEMO_MODE=false`, `EXPO_PUBLIC_SUPABASE_URL`, and `EXPO_PUBLIC_SUPABASE_ANON_KEY`. Restart Metro after changing the flag. Use `SUPABASE_SERVICE_ROLE_KEY` for the provisioning and simulator scripts and `SUPABASE_DB_URL` for the importer. Keep both out of app config and Git.
 3. For an authorized hosted project, enable anonymous sign-in in Supabase Auth and link the CLI to the team’s project. Run `npx supabase db push`. For an isolated local stack, start Docker Desktop and run `npx supabase start` then `npx supabase db reset`. Hosted devices need a reachable Supabase URL. A phone’s loopback address points to that phone.
 4. Import pilot routes and stops as described below. Build with `npx expo prebuild --platform android` and `npx expo run:android --device`. Install on each phone. If the dev client asks for Metro, run `npm start` on the same network or use USB forwarding. The map, GPS, and pickup monitor require a native development build.
 5. On each phone, sign in anonymously and open Profile to copy the account ID. Provision the driver against one verified pilot line. Give reset permission to a designated rider or driver.
@@ -39,7 +48,7 @@ npm run simulate
 
 Tap **Driver** in the Rider screen header to open Driver mode. Tap **Rider** in the Driver screen header to switch back. Drivers need an assigned vehicle to start a shift. They can share their Profile ID with the operator for assignment.
 
-Keep the two filming accounts on their original installs so anonymous sessions persist. The reset button appears in Profile when both the app flag and that account’s reset permission are enabled.
+Keep the two filming accounts on their original installs so anonymous sessions persist. On a filming backend, set `EXPO_PUBLIC_LIVE_DEMO_RESET=true` to show the Profile reset button for accounts with reset permission.
 
 ## Import pilot data
 

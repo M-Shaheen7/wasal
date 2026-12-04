@@ -22,7 +22,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { asError, rpc } from "../../src/api/client";
+import { asError, demoMode, rpc } from "../../src/api/client";
 import {
   emptyNetwork,
   useNetwork,
@@ -91,14 +91,14 @@ export default function DriverScreen() {
   });
 
   useEffect(() => {
-    if (!shift.data || pendingEnd) return;
+    if (demoMode || !shift.data || pendingEnd) return;
     void hasDriverUpdates()
       .then(setTracking)
       .catch(() => undefined);
   }, [pendingEnd, shift.data]);
 
   useEffect(() => {
-    if (!session.online || !enabled) return;
+    if (demoMode || !session.online || !enabled) return;
     void syncDriverQueue()
       .then(() => {
         setPendingEnd(false);
@@ -116,11 +116,12 @@ export default function DriverScreen() {
       void Haptics.notificationAsync(
         Haptics.NotificationFeedbackType.Warning,
       ).catch(() => undefined);
-      void Notifications.scheduleNotificationAsync({
-        identifier: `wasal-driver:${trip.id}`,
-        content: { title: t("requestInbox"), sound: "request.wav" },
-        trigger: { channelId: requestChannel },
-      }).catch(() => undefined);
+      if (!demoMode)
+        void Notifications.scheduleNotificationAsync({
+          identifier: `wasal-driver:${trip.id}`,
+          content: { title: t("requestInbox"), sound: "request.wav" },
+          trigger: { channelId: requestChannel },
+        }).catch(() => undefined);
     }
   }, [inbox.data, t]);
 
@@ -136,8 +137,9 @@ export default function DriverScreen() {
   const position = positions.data?.find(
     ({ vehicle_id }) => vehicle_id === running?.vehicle_id,
   );
+  const isTracking = demoMode ? Boolean(running) : tracking;
   const safe = Boolean(
-    tracking &&
+    isTracking &&
     position &&
     position.speed_mps !== null &&
     position.speed_mps <= 2 &&
@@ -155,11 +157,12 @@ export default function DriverScreen() {
     mutationFn: async () => {
       if (!selected) return;
       setDenied(false);
-      if (!(await grantDriverLocation())) {
+      if (!demoMode && !(await grantDriverLocation())) {
         setDenied(true);
         return;
       }
-      await notificationPermission(t("alertTitle"), t("requestInbox"));
+      if (!demoMode)
+        await notificationPermission(t("alertTitle"), t("requestInbox"));
       const active =
         running ??
         (await rpc<Shift>("start_shift", {
@@ -167,6 +170,7 @@ export default function DriverScreen() {
           target_vehicle: selected.id,
           free_seats: openSeats,
         }));
+      if (demoMode) return;
       try {
         await startDriverUpdates(active.id, t("brand"), t("sharing"));
         setTracking(true);
@@ -182,7 +186,8 @@ export default function DriverScreen() {
     mutationFn: async () => {
       setTracking(false);
       setPendingEnd(true);
-      await endDriverSharing();
+      if (demoMode) await rpc("end_shift");
+      else await endDriverSharing();
       setPendingEnd(false);
     },
     onSettled: invalidate,
@@ -237,6 +242,7 @@ export default function DriverScreen() {
   return (
     <Screen title={t("shift")} brand action={<RouteActions mode="driver" />}>
       <ScrollView contentContainerStyle={styles.content}>
+        {demoMode && !running ? <Banner message={t("demoDriverData")} /> : null}
         {!session.online ? (
           <Banner message={t("offline")} />
         ) : !session.live ? (
@@ -269,14 +275,16 @@ export default function DriverScreen() {
             <View style={driverStyles.radio}>
               <Radio
                 size={23}
-                color={tracking && running ? colors.sun400 : colors.teal50}
+                color={isTracking && running ? colors.sun400 : colors.teal50}
               />
             </View>
             <View style={styles.grow}>
               <Copy variant="h3" tone={colors.white}>
-                {tracking && running ? t("sharing") : t("sharingOff")}
+                {demoMode
+                  ? t(running ? "demoShiftActive" : "demoShiftOff")
+                  : t(isTracking && running ? "sharing" : "sharingOff")}
               </Copy>
-              {tracking && position ? (
+              {!demoMode && isTracking && position ? (
                 <Copy variant="caption" tone={colors.teal50}>
                   {t("lastSent", {
                     seconds: number(ageSeconds(position.recorded_at, now)),
@@ -382,14 +390,14 @@ export default function DriverScreen() {
             />
           </>
         ) : null}
-        {!pendingEnd && selected && (!running || !tracking) ? (
+        {!pendingEnd && selected && (!running || !isTracking) ? (
           <Button
             driver
             icon={LocateFixed}
             label={t(running ? "resumeShift" : "startShift")}
             disabled={!session.online}
             busy={start.isPending}
-            onPress={explain}
+            onPress={demoMode ? () => start.mutate() : explain}
           />
         ) : null}
         {running && vehicle ? (

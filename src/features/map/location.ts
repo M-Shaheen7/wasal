@@ -1,5 +1,7 @@
 import * as Location from "expo-location";
 import { useCallback, useEffect, useState } from "react";
+import { demoMode } from "../../api/client";
+import { demoPickup } from "../../api/demo-data";
 import type { Coordinate } from "../../api/types";
 import { useSearch } from "../../store/ui";
 
@@ -17,6 +19,12 @@ export function useLocate() {
 
   const locate = useCallback(
     async (asOrigin: boolean, prompt = true) => {
+      if (demoMode) {
+        setFix({ coordinates: demoPickup.coordinates, accuracy: 10 });
+        if (asOrigin)
+          setOrigin({ coordinates: demoPickup.coordinates, stop: demoPickup });
+        return;
+      }
       setBusy(true);
       setFailed(false);
       setDenied(false);
@@ -47,7 +55,7 @@ export function useLocate() {
     [setOrigin],
   );
   useEffect(() => {
-    if (useSearch.getState().origin) return;
+    if (demoMode || useSearch.getState().origin) return;
     let active = true;
     void Location.getForegroundPermissionsAsync()
       .then(({ granted }) => {

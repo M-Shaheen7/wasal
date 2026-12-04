@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { requireOptionalNativeModule } from "expo";
 import { Platform } from "react-native";
-import { publicKey, rpc, supabaseUrl } from "../../api/client";
+import { demoMode, publicKey, rpc, supabaseUrl } from "../../api/client";
 import i18n from "../../i18n";
 import { alertKey } from "./alert-task";
 
@@ -13,7 +13,7 @@ const monitor =
       }>("WasalAlert")
     : null;
 
-export const supportsPickupMonitor = Boolean(monitor);
+export const supportsPickupMonitor = !demoMode && Boolean(monitor);
 
 export async function startPickupMonitor(requestId: string) {
   if (!monitor || (await AsyncStorage.getItem(alertKey(requestId)))) return;

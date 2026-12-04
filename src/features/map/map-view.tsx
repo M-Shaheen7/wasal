@@ -14,8 +14,10 @@ import {
   Linking,
   Pressable,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from "react-native";
+import { demoMode } from "../../api/client";
 import type {
   Coordinate,
   Line,
@@ -197,6 +199,8 @@ export function MapView({
   vehicleLines,
 }: Props) {
   const { t, language } = useCopy();
+  const { height } = useWindowDimensions();
+  const demoPlanner = demoMode && Boolean(onLocate);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
@@ -321,7 +325,18 @@ export function MapView({
           setFailed(true);
         }}
       >
-        <Camera ref={camera} initialViewState={{ center: cairo, zoom: 11 }} />
+        <Camera
+          ref={camera}
+          initialViewState={
+            demoPlanner
+              ? {
+                  center: [31.232, 30.045],
+                  zoom: 12.5,
+                  padding: { bottom: height * 0.5 },
+                }
+              : { center: cairo, zoom: 11 }
+          }
+        />
         <GeoJSONSource id="wasal-lines" data={route}>
           <Layer
             id="line-casing"
@@ -468,7 +483,11 @@ export function MapView({
       </Pressable>
       {onLocate ? (
         <View style={styles.locate}>
-          <IconButton label={t("locate")} onPress={onLocate} framed>
+          <IconButton
+            label={t(demoMode ? "sampleLocation" : "locate")}
+            onPress={onLocate}
+            framed
+          >
             <Navigation color={colors.teal700} size={23} />
           </IconButton>
         </View>

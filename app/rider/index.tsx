@@ -18,7 +18,8 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { asError, rpc } from "../../src/api/client";
+import { asError, demoMode, rpc } from "../../src/api/client";
+import { demoDropoff, demoPickup } from "../../src/api/demo-data";
 import {
   emptyNetwork,
   searchArgs,
@@ -124,7 +125,11 @@ export default function RiderScreen() {
     if (submitted) void results.refetch();
     else setSubmitted(true);
   };
-  const locate = () =>
+  const locate = () => {
+    if (demoMode) {
+      void located.locate(true);
+      return;
+    }
     Alert.alert(t("locate"), t("locationWhy"), [
       { text: t("dismiss"), style: "cancel" },
       {
@@ -134,6 +139,7 @@ export default function RiderScreen() {
         },
       },
     ]);
+  };
   const shown = (results.data?.vehicles ?? []).filter(
     (vehicle) => !search.excluded.includes(vehicle.vehicle_id),
   );
@@ -310,6 +316,24 @@ export default function RiderScreen() {
           ) : null}
           {!showResults ? (
             <>
+              {demoMode ? (
+                <Button
+                  kind="outline"
+                  icon={Route}
+                  label={t("sampleTrip")}
+                  onPress={() => {
+                    search.setOrigin({
+                      coordinates: demoPickup.coordinates,
+                      stop: demoPickup,
+                    });
+                    search.setDestination({
+                      coordinates: demoDropoff.coordinates,
+                      stop: demoDropoff,
+                    });
+                    searchNow();
+                  }}
+                />
+              ) : null}
               <View style={rider.planner}>
                 <View style={rider.pointRow}>
                   <View style={rider.pointIcon}>
@@ -329,7 +353,10 @@ export default function RiderScreen() {
                       }
                     />
                   </View>
-                  <IconButton label={t("myLocation")} onPress={locate}>
+                  <IconButton
+                    label={t(demoMode ? "sampleLocation" : "myLocation")}
+                    onPress={locate}
+                  >
                     <Crosshair color={colors.teal700} size={22} />
                   </IconButton>
                 </View>

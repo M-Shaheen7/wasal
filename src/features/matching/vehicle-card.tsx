@@ -1,5 +1,6 @@
 import { Clock3, Footprints, MapPin, Ticket } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
+import { demoMode } from "../../api/client";
 import type { Candidate, Line, Stop } from "../../api/types";
 import {
   Button,
@@ -109,7 +110,7 @@ export function VehicleCard({
           ? t("fareUnknown")
           : t("fare", { amount: number(line.fare_egp_est) })}
       </Copy>
-      {candidate.is_simulated ? (
+      {candidate.is_simulated && !demoMode ? (
         <Copy variant="bodySm">{t("simOnly")}</Copy>
       ) : (
         <Button
