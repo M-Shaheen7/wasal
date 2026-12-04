@@ -13,6 +13,10 @@ The Android app opens in demo mode by default. Demo profiles, sample Cairo route
 
 The demo needs zero Supabase configuration and uses simulated GPS. State belongs to the current device. Street tiles use OpenFreeMap when available. Wasal shows its sample routes and stops on a plain map if the tiles fail.
 
+Open a reservation to see the selected vehicle, its distance to pickup or drop-off, and when its location last updated. After arrival, the screen keeps the route and stops. Under **Safety sharing**, tap **Share demo link** to send a read-only browser preview. The preview moves using simulated data and expires within five minutes. It runs independently of changes on the phone.
+
+During a practice shift, hold **SOS** for three seconds to record a sample incident and see the nearest safe stop. You can also tap the button and confirm.
+
 ## Live architecture
 
 ```mermaid
@@ -49,6 +53,10 @@ npm run simulate
 Tap **Driver** in the Rider screen header to open Driver mode. Tap **Rider** in the Driver screen header to switch back. Drivers need an assigned vehicle to start a shift. They can share their Profile ID with the operator for assignment.
 
 Keep the two filming accounts on their original installs so anonymous sessions persist. On a filming backend, set `EXPO_PUBLIC_LIVE_DEMO_RESET=true` to show the Profile reset button for accounts with reset permission.
+
+Run the trip-safety migration before using **Share live trip** or **Safe-stop assistance** with Supabase. Live sharing requires a reachable HTTPS Supabase URL and an anonymous or publishable key. Recipients can open the link without signing in. The viewer refreshes every five seconds and stops when the rider revokes the link, the trip ends, or the two-hour link expires. The driver’s SOS action records an incident and returns the nearest marked safe stop.
+
+The browser viewer is served from `docs/share/` via GitHub Pages. Use `EXPO_PUBLIC_TRIP_SHARE_URL` to point cloned builds at another HTTPS deployment of that viewer.
 
 ## Import pilot data
 

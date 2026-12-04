@@ -43,6 +43,7 @@ import {
   styles,
 } from "../../src/components/ui";
 import { RouteActions } from "../../src/features/auth/route-actions";
+import { SafeStopAssistance } from "../../src/features/driver/safe-stop";
 import { useSession } from "../../src/features/auth/session";
 import {
   endDriverSharing,
@@ -379,6 +380,9 @@ export default function DriverScreen() {
               </View>
             ) : null}
           </Card>
+        ) : null}
+        {running ? (
+          <SafeStopAssistance stops={network.stops} online={session.online} />
         ) : null}
         {denied ? (
           <>

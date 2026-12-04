@@ -78,6 +78,9 @@ export function Copy({
 export function Button({
   label,
   onPress,
+  onLongPress,
+  delayLongPress,
+  accessibilityHint,
   disabled,
   busy,
   kind = "primary",
@@ -87,6 +90,9 @@ export function Button({
 }: {
   label: string;
   onPress: () => void;
+  onLongPress?: () => void;
+  delayLongPress?: number;
+  accessibilityHint?: string;
   disabled?: boolean;
   busy?: boolean;
   kind?: "primary" | "outline" | "danger" | "quiet";
@@ -109,8 +115,11 @@ export function Button({
         busy: Boolean(busy),
       }}
       accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
       disabled={disabled || busy}
       onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={delayLongPress}
       style={({ pressed }) => [
         styles.button,
         {

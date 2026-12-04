@@ -1,7 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { Bell, BellOff, Clock3, Route, UserRound } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
+import {
+  Bell,
+  BellOff,
+  Clock3,
+  MapPin,
+  Route,
+  UserRound,
+} from "lucide-react-native";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -18,7 +25,6 @@ import {
   usePositions,
   useTrip,
   useTripSearch,
-  useVehicles,
 } from "../../src/api/queries";
 import type { TripStatus } from "../../src/api/types";
 import { RouteStops } from "../../src/components/route-stops";
@@ -40,8 +46,18 @@ import {
   supportsPickupMonitor,
 } from "../../src/features/trip/monitor";
 import { Stepper } from "../../src/features/trip/stepper";
+import { TripSafetyShare } from "../../src/features/trip/safety-share";
+import {
+  currentTripPosition,
+  isTrackingTrip,
+} from "../../src/features/trip/tracking";
 import { useCopy, type Message } from "../../src/i18n";
-import { secondsUntil } from "../../src/lib/geo";
+import {
+  ageSeconds,
+  distanceMetres,
+  secondsUntil,
+  walkMinutes,
+} from "../../src/lib/geo";
 import { useClock } from "../../src/lib/use-clock";
 import { useSearch } from "../../src/store/ui";
 import { colors, radius, space } from "../../src/theme/tokens";
@@ -68,13 +84,6 @@ export default function TripScreen() {
   const trip = tripQuery.data;
   const networkQuery = useNetwork(Boolean(session.session));
   const network = networkQuery.data ?? emptyNetwork;
-  const positions = usePositions(Boolean(session.session));
-  const vehicles = useVehicles(Boolean(session.session));
-  const vehicleLines = useMemo(
-    () =>
-      new Map(vehicles.data?.map((vehicle) => [vehicle.id, vehicle.line_id])),
-    [vehicles.data],
-  );
   const search = useSearch();
   const now = useClock();
   const [monitoring, setMonitoring] = useState(false);
@@ -83,11 +92,15 @@ export default function TripScreen() {
   const countdown = trip ? secondsUntil(trip.expires_at, now) : 0;
   const status =
     trip?.status === "searching" && countdown === 0 ? "expired" : trip?.status;
-  const waitingForPickup =
-    status === "searching" ||
-    status === "accepted" ||
-    status === "approaching" ||
-    status === "at_pickup";
+  const tracking = isTrackingTrip(status);
+  const waitingForPickup = tracking && status !== "onboard";
+  const positions = usePositions(Boolean(session.session) && tracking);
+  const position = tracking
+    ? currentTripPosition(positions.data, trip?.vehicle_id, now)
+    : undefined;
+  const vehicleLines = trip
+    ? new Map([[trip.vehicle_id, trip.line_id]])
+    : undefined;
   useEffect(() => {
     if (status && !waitingForPickup) void stopPickupMonitor();
   }, [status, waitingForPickup]);
@@ -185,25 +198,37 @@ export default function TripScreen() {
     ({ id: key }) => key === trip?.dropoff_stop_id,
   );
   const overlay =
-    trip &&
-    pickup &&
-    dropoff &&
-    status &&
-    ["accepted", "approaching", "at_pickup", "onboard"].includes(status)
+    trip && pickup && dropoff && (tracking || status === "completed")
       ? {
           id: trip.id,
           pickup,
           dropoff,
-          vehicleId: trip.vehicle_id,
+          vehicleId: tracking ? trip.vehicle_id : undefined,
           coordinates: trip.route_coordinates,
         }
       : undefined;
   const origin = search.origin?.coordinates;
   const stopName = (stop: typeof pickup) =>
     stop ? (language === "ar" ? stop.name_ar : stop.name_en) : "";
-  const canShowDriver = waitingForPickup || status === "onboard";
+  const canShowDriver = tracking && status !== "searching";
+  const targetStop = status === "onboard" ? dropoff : pickup;
+  const distance =
+    position && targetStop
+      ? distanceMetres(
+          [position.longitude, position.latitude],
+          targetStop.coordinates,
+        )
+      : null;
+  const positionAge = position ? ageSeconds(position.recorded_at, now) : null;
+  const walk =
+    waitingForPickup && origin && pickup
+      ? distanceMetres(origin, pickup.coordinates)
+      : null;
   const eta =
-    waitingForPickup && trip?.eta_min_s && trip.eta_max_s
+    waitingForPickup &&
+    status !== "at_pickup" &&
+    trip?.eta_min_s &&
+    trip.eta_max_s
       ? t("eta", {
           min: number(trip.eta_min_s / 60),
           max: number(trip.eta_max_s / 60),
@@ -296,6 +321,82 @@ export default function TripScreen() {
                 </Copy>
               ) : null}
             </View>
+            {overlay ? (
+              <Card style={tripStyles.mapCard}>
+                <View style={styles.row}>
+                  <MapPin size={20} color={colors.teal700} />
+                  <Copy variant="h2" style={styles.grow}>
+                    {t(tracking ? "trackVehicle" : "tripRoute")}
+                  </Copy>
+                  {position?.source === "sim" ? (
+                    <LineChip code={t("sim")} color={colors.teal700} />
+                  ) : null}
+                </View>
+                {tracking ? (
+                  <View style={tripStyles.trackingInfo}>
+                    <Copy strong tone={colors.teal700}>
+                      {distance === null
+                        ? t("noDriverLocation")
+                        : t(
+                            status === "onboard"
+                              ? "distanceToDropoff"
+                              : "distanceToPickup",
+                            {
+                              distance:
+                                distance >= 1000
+                                  ? t("kilometres", {
+                                      amount: number(distance / 1000),
+                                    })
+                                  : t("distance", {
+                                      metres: number(Math.round(distance)),
+                                    }),
+                            },
+                          )}
+                    </Copy>
+                    {positionAge !== null ? (
+                      <Copy
+                        variant="caption"
+                        tone={positionAge >= 30 ? colors.ink800 : colors.ink500}
+                      >
+                        {t(
+                          positionAge >= 30 ? "lastKnownLocation" : "freshness",
+                          {
+                            seconds: number(positionAge),
+                          },
+                        )}
+                      </Copy>
+                    ) : null}
+                  </View>
+                ) : null}
+                <View style={tripStyles.map}>
+                  <MapView
+                    network={network}
+                    positions={position ? [position] : undefined}
+                    vehicleLines={vehicleLines}
+                    overlay={overlay}
+                    lines={trip.line_id}
+                    walkFrom={waitingForPickup ? origin : undefined}
+                  />
+                </View>
+                {walk !== null && walk >= 30 ? (
+                  <Copy variant="bodySm" tone={colors.ink500}>
+                    {t("estimatedWalkPickup", {
+                      minutes: number(walkMinutes(walk)),
+                    })}
+                  </Copy>
+                ) : null}
+              </Card>
+            ) : null}
+            {tracking && line && pickup && dropoff ? (
+              <TripSafetyShare
+                trip={trip}
+                line={line}
+                pickup={pickup}
+                dropoff={dropoff}
+                position={position}
+                online={session.online}
+              />
+            ) : null}
             {pickup ||
             dropoff ||
             (canShowDriver && (trip.driver_first_name || trip.plate)) ? (
@@ -329,18 +430,6 @@ export default function TripScreen() {
                 alert
                 message={t("alertBody", { line: line?.code ?? "" })}
               />
-            ) : null}
-            {overlay ? (
-              <View style={tripStyles.map}>
-                <MapView
-                  network={network}
-                  positions={positions.data}
-                  vehicleLines={vehicleLines}
-                  overlay={overlay}
-                  lines={trip.line_id}
-                  walkFrom={waitingForPickup ? origin : undefined}
-                />
-              </View>
             ) : null}
             {monitorFailed ? (
               <>
@@ -440,8 +529,10 @@ const tripStyles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.teal50,
   },
+  mapCard: { gap: space.sm },
+  trackingInfo: { gap: space.xs },
   map: {
-    height: 300,
+    height: 238,
     borderRadius: radius.lg,
     borderColor: colors.line200,
     borderWidth: 1,

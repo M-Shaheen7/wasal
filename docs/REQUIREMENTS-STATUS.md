@@ -44,9 +44,9 @@ TypeScript, ESLint, Jest, the GTFS parser test, the isolated PostGIS suite, Expo
 | FR-RT-03 | Partial | The rider received the acceptance over local Realtime and could read the plate. Verify the phone UI and latency. |
 | FR-RT-04 | Partial | SQL test advances a request at pickup, boards it, and completes it at drop-off. Verify trip UI and timing on phones. |
 | FR-RT-05 | Partial | The pickup monitor HTTP endpoint passed its waiting, ready, and stop checks on local Supabase. Verify on-device headless scheduling and screen-locked delivery. |
-| FR-RT-06 | Partial | Straight-line pickup guide and walking estimate are available. OSRM pedestrian routing is deferred. |
+| FR-RT-06 | Partial | The tracking map shows the pickup path and walking estimate when the rider has provided an origin. OSRM pedestrian routing is deferred. |
 | FR-RT-07 | Partial | SQL tests rider cancellation and one-time seat release. Verify the driver sees the cancellation. |
-| FR-RT-08 | Not done | Live sharing is a P1 item. |
+| FR-RT-08 | Partial | Android provides a share sheet and browser viewer. Demo links play an expiring simulation. A configured HTTPS Supabase deployment supplies live, revocable links that expire on trip completion. |
 | FR-RT-09 | Not done | Trip rating is a P2 item. |
 | FR-RT-10 | Not done | Trip history UI is a P1 item. |
 | FR-CR-01 | Not done | Rider crowd tracking is a P1 item. |
@@ -58,7 +58,7 @@ TypeScript, ESLint, Jest, the GTFS parser test, the isolated PostGIS suite, Expo
 | FR-DR-06 | Done | Local Supabase integration raced two accepts. One succeeded and the other returned `REQUEST_CLOSED`. |
 | FR-DR-07 | Partial | SQL tests clamping, reservation, and release. Verify the large counter and five-second Realtime update. |
 | FR-DR-08 | Partial | Stop-ordered list and pickup/drop-off actions built. Exercise on Android. |
-| FR-DR-09 | Not done | Safe-stop assistance is a P1 item. |
+| FR-DR-09 | Partial | The driver can hold SOS or confirm with a tap. Demo stores an incident locally. Live mode records an incident from fresh shift GPS and returns the nearest safe stop. |
 | FR-DR-10 | Not done | Shift summary is a P2 item. |
 | FR-DR-11 | Not done | In-app route recorder is a P1 item. |
 | FR-AD-01 | Not done | Sponsored cards are a P1 item. |

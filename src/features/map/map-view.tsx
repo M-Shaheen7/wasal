@@ -54,7 +54,7 @@ interface TripOverlay {
   pickup: Stop;
   dropoff: Stop;
   coordinates: Coordinate[];
-  vehicleId: string;
+  vehicleId?: string;
 }
 
 interface Props {
@@ -233,11 +233,13 @@ export function MapView({
       });
   }, [ready, fix, overlay, reduceMotion]);
   useEffect(() => {
-    if (!ready || !overlay || fitted.current === overlay.id) return;
-    fitted.current = overlay.id;
+    if (!ready || !overlay) return;
     const vehicle = positions?.find(
       (position) => position.vehicle_id === overlay.vehicleId,
     );
+    const fitKey = `${overlay.id}:${vehicle ? "vehicle" : "route"}`;
+    if (fitted.current === fitKey) return;
+    fitted.current = fitKey;
     const points = [
       overlay.pickup.coordinates,
       overlay.dropoff.coordinates,

@@ -1,0 +1,151 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  background: #f2f6f5;
+  color: #0a2e36;
+  --teal: #087f73;
+  --muted: #4a6364;
+  --border: #dce8e5;
+}
+
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+}
+.wrap {
+  width: min(100% - 2rem, 42rem);
+  margin-inline: auto;
+}
+.masthead {
+  background: #0a2e36;
+  color: #fff;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 4.25rem;
+  font-size: 1.15rem;
+  font-weight: 750;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.65rem;
+  background: var(--teal);
+}
+main {
+  padding-block: 1.25rem 3rem;
+}
+.summary {
+  background: #0a2e36;
+  color: #fff;
+  padding: 1.25rem 1.4rem;
+  border-radius: 1.35rem;
+}
+.mode {
+  color: #abdfd7;
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin: 0 0 0.4rem;
+}
+.status {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+}
+h1 {
+  margin: 0;
+  font-size: clamp(1.45rem, 5vw, 2rem);
+}
+.line {
+  background: #ecf8f6;
+  color: #0a2e36;
+  border-radius: 2rem;
+  padding: 0.35rem 0.7rem;
+  font-weight: 750;
+  direction: ltr;
+}
+#notice {
+  color: #d3ebe8;
+  font-size: 0.93rem;
+  line-height: 1.55;
+  margin: 0.55rem 0 0;
+}
+.stops,
+figure {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 1.15rem;
+  margin: 1rem 0 0;
+  overflow: hidden;
+}
+.stops {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  padding: 1rem 1.2rem;
+  gap: 1rem;
+}
+.stop {
+  display: flex;
+  gap: 0.65rem;
+  align-items: start;
+}
+.stop-dot {
+  margin-block-start: 0.22rem;
+  flex: 0 0 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+}
+.pickup {
+  border: 3px solid var(--teal);
+}
+.dropoff {
+  background: #173a42;
+}
+.label {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin-bottom: 0.15rem;
+}
+.map-head,
+.map-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 1rem;
+  padding: 0.9rem 1.2rem;
+}
+figcaption {
+  font-weight: 750;
+}
+#distance,
+a {
+  color: #00675d;
+}
+a {
+  font-weight: 650;
+}
+.map-foot {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+#map {
+  display: block;
+  width: 100%;
+  background-color: #e6f3ef;
+  background-image:
+    linear-gradient(#d8e9e4 1px, transparent 1px),
+    linear-gradient(90deg, #d8e9e4 1px, transparent 1px);
+  background-size: 26px 26px;
+}

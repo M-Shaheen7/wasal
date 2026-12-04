@@ -1,4 +1,9 @@
-import { demoDropoff, demoPickup, demoVehicleId } from "../src/api/demo-data";
+import {
+  demoDropoff,
+  demoNetwork,
+  demoPickup,
+  demoVehicleId,
+} from "../src/api/demo-data";
 import {
   demoDb,
   demoPositions,
@@ -7,6 +12,11 @@ import {
   tickDemo,
 } from "../src/api/demo";
 import type { SearchResult, Trip } from "../src/api/types";
+import {
+  demoShareLink,
+  isBrowserPublicKey,
+} from "../src/features/trip/share-link";
+import { currentTripPosition } from "../src/features/trip/tracking";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -49,7 +59,42 @@ test("books a sample vehicle, simulates pickup, and restores seats after the rid
   tickDemo();
   expect(trip(id).status).toBe("accepted");
   expect(matches()[0]?.seats_free).toBe(vehicle.seats_free - 2);
-  jest.advanceTimersByTime(9000);
+  const pickupDistance = trip(id).distance_m ?? 0;
+  expect(pickupDistance).toBeGreaterThan(0);
+  const position = currentTripPosition(
+    demoPositions(),
+    vehicle.vehicle_id,
+    Date.now(),
+  );
+  const link = demoShareLink(
+    trip(id),
+    demoNetwork.lines[0]!,
+    demoPickup,
+    demoDropoff,
+    position,
+    "ar",
+  );
+  const payload = JSON.parse(
+    new URLSearchParams(new URL(link).hash.slice(1)).get("demo")!,
+  );
+  expect(payload).toEqual({
+    status: "accepted",
+    line: "M1",
+    pickup: expect.objectContaining({ point: demoPickup.coordinates }),
+    dropoff: expect.objectContaining({ point: demoDropoff.coordinates }),
+    route: expect.any(Array),
+    position: [position?.longitude, position?.latitude],
+    started_at: Date.now(),
+    expires_at: Date.now() + 300_000,
+  });
+  expect(
+    currentTripPosition([position!], vehicle.vehicle_id, Date.now() + 90_000),
+  ).toBeUndefined();
+  jest.advanceTimersByTime(7000);
+  tickDemo();
+  expect(trip(id).status).toBe("approaching");
+  expect(trip(id).distance_m).toBeLessThan(pickupDistance);
+  jest.advanceTimersByTime(8000);
   tickDemo();
   expect(trip(id)).toMatchObject({ status: "at_pickup", eta_max_s: 0 });
   demoRpc("advance_trip", { request_id: id, to_status: "onboard" });
@@ -74,6 +119,10 @@ test("shares Rider requests and seat counts with the local practice shift", () =
   expect(demoRpc("driver_inbox")).toEqual([
     expect.objectContaining({ status: "searching" }),
   ]);
+  expect(demoRpc("trigger_sos")).toMatchObject({
+    nearest_safe_stop_id: demoPickup.id,
+  });
+  expect(demoDb.getState().incidents).toHaveLength(1);
 
   const id = demoRpc("request_seat", {
     ...sample,
@@ -93,14 +142,27 @@ test("shares Rider requests and seat counts with the local practice shift", () =
     cancel_reason: "shift_ended",
   });
   expect(demoRpc("active_rider_trip")).toBeNull();
+  expect(() => demoRpc("trigger_sos")).toThrow("NOT_YOUR_SHIFT");
 
   demoRpc("demo_reset");
   expect(demoDb.getState()).toMatchObject({
     profile: { display_name: "Test guest" },
     trips: [],
+    incidents: [],
     shift: null,
   });
   expect(demoRpc("driver_vehicles")).toEqual([
     expect.objectContaining({ seats_free: 5 }),
   ]);
+});
+
+test("publishes browser keys and rejects server-only credentials", () => {
+  const encode = (role: string) =>
+    Buffer.from(JSON.stringify({ role })).toString("base64url");
+  expect(isBrowserPublicKey("sb_publishable_sample")).toBe(true);
+  expect(isBrowserPublicKey(`header.${encode("anon")}.signature`)).toBe(true);
+  expect(isBrowserPublicKey(`header.${encode("service_role")}.signature`)).toBe(
+    false,
+  );
+  expect(isBrowserPublicKey("sb_secret_sample")).toBe(false);
 });

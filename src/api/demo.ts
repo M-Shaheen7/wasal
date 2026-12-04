@@ -27,6 +27,7 @@ type DemoTrip = Trip & {
   shiftId: string | null;
   createdAt: number;
   acceptedAt: number | null;
+  boardedAt?: number;
 };
 
 interface DemoState {
@@ -34,6 +35,13 @@ interface DemoState {
   fleet: typeof demoFleet;
   shift: Shift | null;
   trips: DemoTrip[];
+  incidents: {
+    id: string;
+    nearest_safe_stop_id: string | null;
+    shift_id: string;
+    position: Coordinate;
+    created_at: string;
+  }[];
   nextId: number;
 }
 
@@ -41,6 +49,7 @@ const initialScenario = {
   fleet: demoFleet,
   shift: null,
   trips: [],
+  incidents: [],
 } satisfies Partial<DemoState>;
 
 export const demoDb = createStore<DemoState>()(
@@ -96,6 +105,7 @@ function setTrip(
     ...(status === "at_pickup" ? { eta_min_s: 0, eta_max_s: 0 } : {}),
     cancel_reason: reason,
     acceptedAt: status === "accepted" ? now : trip.acceptedAt,
+    boardedAt: status === "onboard" ? now : trip.boardedAt,
   };
   const next = {
     ...state,
@@ -133,14 +143,77 @@ export function tickDemo(now = Date.now()) {
       const elapsed = now - trip.acceptedAt;
       if (
         (trip.status === "accepted" || trip.status === "approaching") &&
-        elapsed >= 9000
+        elapsed >= 15_000
       )
         next = setTrip(next, trip, "at_pickup", now);
-      else if (trip.status === "accepted" && elapsed >= 4000)
+      else if (trip.status === "accepted" && elapsed >= 5000)
         next = setTrip(next, trip, "approaching", now);
     }
   }
   if (next !== state) demoDb.setState(next);
+}
+
+function approachStart(line: Coordinate[], pickup: Coordinate): Coordinate {
+  const pickupIndex = line.findIndex(
+    (point) => point[0] === pickup[0] && point[1] === pickup[1],
+  );
+  return line[pickupIndex - 1] ?? [pickup[0] + 0.003, pickup[1] + 0.002];
+}
+
+function demoTripCoordinate(trip: DemoTrip, line: Coordinate[], now: number) {
+  const pickup = demoNetwork.stops.find(
+    ({ id }) => id === trip.pickup_stop_id,
+  )!;
+  if (trip.status === "at_pickup") return pickup.coordinates;
+  if (trip.status === "onboard" && trip.boardedAt) {
+    const path = trip.route_coordinates;
+    const progress = Math.min(1, Math.max(0, (now - trip.boardedAt) / 35_000));
+    const offset = progress * (path.length - 1);
+    const index = Math.floor(offset);
+    const point = path[index] ?? pickup.coordinates;
+    return interpolate(point, path[index + 1] ?? point, offset - index);
+  }
+  const progress =
+    trip.acceptedAt === null
+      ? 0
+      : Math.min(1, Math.max(0, (now - trip.acceptedAt) / 15_000));
+  return interpolate(
+    approachStart(line, pickup.coordinates),
+    pickup.coordinates,
+    progress,
+  );
+}
+
+function demoTripRoute(
+  candidate: Pick<Candidate, "line_id" | "pickup_id" | "dropoff_id">,
+) {
+  const line = demoNetwork.lines.find(({ id }) => id === candidate.line_id)!;
+  const indexForStop = (id: string) => {
+    const stop = demoNetwork.stops.find((stop) => stop.id === id);
+    return line.coordinates.findIndex(
+      ([lng, lat]) =>
+        lng === stop?.coordinates[0] && lat === stop.coordinates[1],
+    );
+  };
+  return line.coordinates.slice(
+    indexForStop(candidate.pickup_id),
+    indexForStop(candidate.dropoff_id) + 1,
+  );
+}
+
+function demoTripSnapshot(trip: DemoTrip, now: number) {
+  const destination =
+    trip.status === "onboard" ? trip.dropoff_stop_id : trip.pickup_stop_id;
+  const stop = demoNetwork.stops.find(({ id }) => id === destination);
+  const line = demoNetwork.lines.find(({ id }) => id === trip.line_id);
+  const distance =
+    stop && line && isOpen(trip)
+      ? distanceMetres(
+          demoTripCoordinate(trip, line.coordinates, now),
+          stop.coordinates,
+        )
+      : null;
+  return { ...trip, distance_m: distance };
 }
 
 export function demoPositions(now = Date.now()): Position[] {
@@ -149,12 +222,12 @@ export function demoPositions(now = Date.now()): Position[] {
     .filter(({ id }) => id !== demoVehicleId || shift)
     .map((vehicle, index) => {
       const line = demoNetwork.lines.find(({ id }) => id === vehicle.line_id)!;
-      const approaching = trips.find(
-        (trip) => trip.vehicle_id === vehicle.id && reserved(trip.status),
-      );
-      const pickup = demoNetwork.stops.find(
-        ({ id }) => id === approaching?.pickup_stop_id,
-      );
+      const active =
+        trips.find(
+          (trip) =>
+            trip.vehicle_id === vehicle.id && isOpen(trip) && trip.localRider,
+        ) ??
+        trips.find((trip) => trip.vehicle_id === vehicle.id && isOpen(trip));
       const time = (now / 25_000 + index * 2) % (line.coordinates.length - 1);
       const segment = Math.floor(time);
       const moving = interpolate(
@@ -162,15 +235,17 @@ export function demoPositions(now = Date.now()): Position[] {
         line.coordinates[segment + 1]!,
         time - segment,
       );
-      const [longitude, latitude] =
-        pickup?.coordinates ??
-        (vehicle.id === demoVehicleId ? demoPickup.coordinates : moving);
+      const [longitude, latitude] = active
+        ? demoTripCoordinate(active, line.coordinates, now)
+        : vehicle.id === demoVehicleId
+          ? approachStart(line.coordinates, demoPickup.coordinates)
+          : moving;
       return {
         vehicle_id: vehicle.id,
         longitude,
         latitude,
         heading: null,
-        speed_mps: vehicle.id === demoVehicleId || pickup ? 0 : 7,
+        speed_mps: vehicle.id === demoVehicleId ? 0 : 7,
         recorded_at: new Date(now).toISOString(),
         source: "sim",
       };
@@ -269,9 +344,7 @@ function addRequest(
       ? (state.profile?.display_name ?? null)
       : "Nour · نور",
     distance_m: 350,
-    route_coordinates: demoNetwork.lines.find(
-      ({ id }) => id === candidate.line_id,
-    )!.coordinates,
+    route_coordinates: demoTripRoute(candidate),
     pickup_alert_ready: false,
     reliable_eta: true,
     cancel_reason: null,
@@ -313,14 +386,20 @@ export function demoRpc(name: string, args: Record<string, unknown> = {}) {
     case "active_rider_trip":
       return activeTrip(state)?.id ?? null;
     case "get_trip":
-      return trip && trip.acceptedAt === null
-        ? { ...trip, driver_first_name: null, plate: null }
-        : (trip ?? null);
+      if (!trip) return null;
+      return demoTripSnapshot(
+        trip.acceptedAt === null
+          ? { ...trip, driver_first_name: null, plate: null }
+          : trip,
+        now,
+      );
     case "driver_vehicles":
       return [vehicle];
     case "driver_inbox":
       return state.shift
-        ? state.trips.filter((entry) => entry.shiftId === state.shift?.id)
+        ? state.trips
+            .filter((entry) => entry.shiftId === state.shift?.id)
+            .map((entry) => demoTripSnapshot(entry, now))
         : [];
     case "request_seat": {
       const candidate = searchDemo(state, args).vehicles.find(
@@ -428,6 +507,33 @@ export function demoRpc(name: string, args: Record<string, unknown> = {}) {
     case "demo_reset":
       demoDb.setState(initialScenario);
       return;
+    case "trigger_sos": {
+      if (!state.shift) throw new Error("NOT_YOUR_SHIFT");
+      const current = demoPositions(now).find(
+        ({ vehicle_id }) => vehicle_id === vehicle.id,
+      );
+      if (!current) throw new Error("LOCATION_UNAVAILABLE");
+      const point: Coordinate = [current.longitude, current.latitude];
+      const nearest = demoNetwork.stops
+        .filter((stop) => stop.is_safe_pickup)
+        .sort(
+          (a, b) =>
+            distanceMetres(point, a.coordinates) -
+            distanceMetres(point, b.coordinates),
+        )[0];
+      const incident = {
+        id: `demo-incident-${state.nextId}`,
+        nearest_safe_stop_id: nearest?.id ?? null,
+        shift_id: state.shift.id,
+        position: point,
+        created_at: new Date(now).toISOString(),
+      };
+      demoDb.setState({
+        incidents: [...state.incidents, incident],
+        nextId: state.nextId + 1,
+      });
+      return incident;
+    }
     default:
       throw new Error(`Unsupported demo operation: ${name}`);
   }

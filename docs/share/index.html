@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#0a2e36" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https:; base-uri 'none'; form-action 'none'"
+    />
+    <title>Wasal · Shared trip</title>
+    <link rel="stylesheet" href="./viewer.css" />
+    <script defer src="./viewer.js"></script>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="wrap brand">
+        <span class="mark" aria-hidden="true">↗</span> Wasal
+        <span lang="ar">وصل</span>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="summary" aria-labelledby="heading">
+        <p id="mode" class="mode"></p>
+        <div class="status">
+          <h1 id="heading">Shared trip</h1>
+          <span id="line" class="line" hidden></span>
+        </div>
+        <p id="notice" role="status">Opening the trip link…</p>
+      </section>
+      <section id="tracking" hidden>
+        <div class="stops">
+          <div class="stop">
+            <span class="stop-dot pickup"></span>
+            <div>
+              <span id="pickup-label" class="label"></span
+              ><strong id="pickup"></strong>
+            </div>
+          </div>
+          <div class="stop">
+            <span class="stop-dot dropoff"></span>
+            <div>
+              <span id="dropoff-label" class="label"></span
+              ><strong id="dropoff"></strong>
+            </div>
+          </div>
+        </div>
+        <figure>
+          <div class="map-head">
+            <figcaption id="map-title"></figcaption>
+            <strong id="distance"></strong>
+          </div>
+          <svg id="map" viewBox="0 0 640 330" role="img"></svg>
+          <div class="map-foot">
+            <span id="updated"></span>
+            <a
+              id="open-map"
+              target="_blank"
+              rel="noopener noreferrer"
+              hidden
+            ></a>
+          </div>
+        </figure>
+      </section>
+    </main>
+  </body>
+</html>
