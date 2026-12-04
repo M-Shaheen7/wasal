@@ -37,7 +37,9 @@ npm run demo:provision -- --user <rider-uid> --name <first-name> --reset
 npm run simulate
 ```
 
-If the rider also needs to switch into Driver mode on one phone, provision their account with its own vehicle. Keep the two filming accounts on their original installs so anonymous sessions persist. The reset button appears in Profile when both the app flag and that account’s reset permission are enabled.
+Tap **Driver** in the Rider screen header to open Driver mode. Tap **Rider** in the Driver screen header to switch back. Drivers need an assigned vehicle to start a shift. They can share their Profile ID with the operator for assignment.
+
+Keep the two filming accounts on their original installs so anonymous sessions persist. The reset button appears in Profile when both the app flag and that account’s reset permission are enabled.
 
 ## Import pilot data
 

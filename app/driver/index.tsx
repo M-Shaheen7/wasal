@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import * as Notifications from "expo-notifications";
-import { Redirect } from "expo-router";
+import { Redirect, router } from "expo-router";
 import {
   BusFront,
   Check,
@@ -235,7 +235,7 @@ export default function DriverScreen() {
   const actionMessage = asError(action.error);
 
   return (
-    <Screen title={t("shift")} brand action={<RouteActions />}>
+    <Screen title={t("shift")} brand action={<RouteActions mode="driver" />}>
       <ScrollView contentContainerStyle={styles.content}>
         {!session.online ? (
           <Banner message={t("offline")} />
@@ -303,12 +303,19 @@ export default function DriverScreen() {
             />
           ) : null}
         </View>
-        {!running && !pendingEnd ? (
+        {!running && !pendingEnd && assigned.isSuccess ? (
           <Card style={driverStyles.controlCard}>
             {assigned.data?.length ? (
               <Copy variant="h2">{t("chooseVehicle")}</Copy>
             ) : (
-              <Copy tone={colors.ink500}>{t("assignedEmpty")}</Copy>
+              <>
+                <Copy tone={colors.ink500}>{t("assignedEmpty")}</Copy>
+                <Button
+                  kind="outline"
+                  label={t("profile")}
+                  onPress={() => router.push("/profile")}
+                />
+              </>
             )}
             {assigned.data?.map((item) => {
               const route = network.lines.find(({ id }) => id === item.line_id);
@@ -375,12 +382,12 @@ export default function DriverScreen() {
             />
           </>
         ) : null}
-        {!pendingEnd && (!running || !tracking) ? (
+        {!pendingEnd && selected && (!running || !tracking) ? (
           <Button
             driver
             icon={LocateFixed}
             label={t(running ? "resumeShift" : "startShift")}
-            disabled={!selected || !session.online}
+            disabled={!session.online}
             busy={start.isPending}
             onPress={explain}
           />

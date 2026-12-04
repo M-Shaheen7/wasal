@@ -147,7 +147,7 @@ export default function RiderScreen() {
     (vehicle) => vehicle.vehicle_id === tappedVehicle?.id,
   );
   return (
-    <Screen title={t("brand")} brand action={<RouteActions />}>
+    <Screen title={t("brand")} brand action={<RouteActions mode="rider" />}>
       <View style={styles.grow}>
         <MapView
           network={network}
